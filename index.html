@@ -29,6 +29,8 @@
             display: flex;
             height: 100vh;   /* fallback */
             height: 100dvh;  /* mobile: excludes the browser toolbars so the input bar isn't pushed off-screen */
+            height: var(--app-h, 100dvh); /* set from visualViewport so the on-screen keyboard doesn't scroll the header away */
+            position: fixed; top: 0; left: 0; right: 0;
             overflow: hidden;
             -webkit-font-smoothing: antialiased;
         }
@@ -228,6 +230,11 @@
         .hdr-left { display: flex; align-items: center; gap: 0.8rem; min-width: 0; }
         #chat-sub { font-size: 0.7rem; color: var(--text-muted); font-family: monospace; }
         #chat-actions { display: flex; gap: 0.5rem; flex-shrink: 0; }
+        .chat-header > .hdr-left { flex: 1; min-width: 0; }
+        .hdr-left > div { min-width: 0; }
+        #chat-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        #chat-sub { overflow-wrap: anywhere; }
+        @media (max-width: 700px) { #chat-actions .outline-btn { padding: 0.4rem 0.7rem; } }
         #backBtn { display: none; width: auto; padding: 0.4rem 0.8rem; background: transparent; border: 1px solid #444; }
 
         @media (prefers-reduced-motion: reduce) {
@@ -609,6 +616,29 @@
         }
 
         // Enter sends; Shift+Enter inserts a new line. The box grows with its content.
+        // On phones/tablets Enter inserts a new line (use the Send button); on desktop Enter sends.
+        const touchOnly = window.matchMedia('(hover: none) and (pointer: coarse)');
+        function applyEnterBehavior() {
+            for (const id of ['messageInput', 'dmText']) {
+                const el = $(id);
+                el.setAttribute('enterkeyhint', touchOnly.matches ? 'enter' : 'send');
+                el.title = touchOnly.matches ? 'Tap Send to send' : 'Enter to send, Shift+Enter for a new line';
+            }
+        }
+        applyEnterBehavior();
+        if (touchOnly.addEventListener) touchOnly.addEventListener('change', applyEnterBehavior);
+
+        // Keep the layout pinned to the visible area when the on-screen keyboard opens.
+        if (window.visualViewport) {
+            const fit = () => {
+                document.documentElement.style.setProperty('--app-h', window.visualViewport.height + 'px');
+                window.scrollTo(0, 0);
+            };
+            window.visualViewport.addEventListener('resize', fit);
+            window.visualViewport.addEventListener('scroll', fit);
+            fit();
+        }
+
         function autoGrow(el) {
             el.style.height = 'auto';
             el.style.height = el.scrollHeight + 2 + 'px';
@@ -616,7 +646,7 @@
         function wireComposer(el, send) {
             el.addEventListener('input', () => autoGrow(el));
             el.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+                if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !touchOnly.matches) {
                     e.preventDefault();
                     send();
                 }
