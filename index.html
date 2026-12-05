@@ -27,7 +27,8 @@
             background-color: var(--bg-color);
             color: var(--text-main);
             display: flex;
-            height: 100vh;
+            height: 100vh;   /* fallback */
+            height: 100dvh;  /* mobile: excludes the browser toolbars so the input bar isn't pushed off-screen */
             overflow: hidden;
             -webkit-font-smoothing: antialiased;
         }
@@ -152,6 +153,8 @@
         .msg-self { background-color: var(--msg-self); align-self: flex-end; border-bottom-right-radius: 2px; }
         .msg-other { background-color: var(--msg-other); align-self: flex-start; border-bottom-left-radius: 2px; }
         .msg-error { background-color: transparent; border: 1px solid var(--danger); color: var(--danger); }
+        .msg-text { white-space: pre-wrap; }
+        .message a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
         .msg-sender { font-size: 0.75rem; margin-bottom: 0.3rem; opacity: 0.8; font-weight: bold; }
         .msg-time { font-size: 0.65rem; opacity: 0.6; margin-top: 0.3rem; text-align: right; }
         .input-area { padding: 1rem; background-color: var(--side-bg); border-top: 1px solid #333; display: flex; gap: 0.5rem; }
@@ -294,7 +297,7 @@
                     </div>
                     <div class="input-group">
                         <label for="encKey">Encryption Key (Password)</label>
-                        <input type="password" id="encKey" placeholder="use a long, random passphrase" autocomplete="off">
+                        <input type="password" id="encKey" placeholder="use a long, random passphrase" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other">
                     </div>
                     <div class="error" id="guest-error"></div>
                     <button type="submit" id="joinBtn">Join Room</button>
@@ -341,7 +344,7 @@
         </div>
         <div class="chat-messages" id="guest-messages"></div>
         <div class="input-area">
-            <textarea id="messageInput" rows="1" maxlength="4000" placeholder="Type an encrypted message... (Shift+Enter for a new line)" autocomplete="off"></textarea>
+            <textarea id="messageInput" rows="1" maxlength="4000" placeholder="Type an encrypted message..." title="Enter to send, Shift+Enter for a new line" autocomplete="off" enterkeyhint="send"></textarea>
             <button id="sendBtn">Send</button>
         </div>
     </div>
@@ -401,7 +404,7 @@
             </div>
             <div class="chat-messages empty" id="app-messages">Pick a friend on the left to start an encrypted conversation.</div>
             <div class="input-area" id="dm-input" hidden>
-                <textarea id="dmText" rows="1" maxlength="4000" placeholder="Type an encrypted message... (Shift+Enter for a new line)" autocomplete="off"></textarea>
+                <textarea id="dmText" rows="1" maxlength="4000" placeholder="Type an encrypted message..." title="Enter to send, Shift+Enter for a new line" autocomplete="off" enterkeyhint="send"></textarea>
                 <button id="dmSend">Send</button>
             </div>
         </div><!-- /main-pane -->
@@ -438,6 +441,31 @@
         function popIn(el) { el.classList.add('pop'); return el; }
 
         // Message bubble (innerText only — no HTML injection)
+        // Turn http(s) URLs into safe links. Built with DOM nodes (never innerHTML), so message text can't inject markup.
+        function linkify(text) {
+            const frag = document.createDocumentFragment();
+            const re = /https?:\/\/[^\s<>"']+/gi;
+            let last = 0, m;
+            while ((m = re.exec(text)) !== null) {
+                let url = m[0], trail = '';
+                // Leave trailing punctuation (and an unmatched closing bracket) outside the link.
+                while (/[.,!?;:)\]}]$/.test(url)) {
+                    const c = url.slice(-1);
+                    if (')]}'.includes(c) && url.split({")":"(","]":"[","}":"{"}[c]).length >= url.split(c).length) break;
+                    trail = c + trail; url = url.slice(0, -1);
+                }
+                if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+                const a = document.createElement('a');
+                a.href = url; a.textContent = url;
+                a.target = '_blank'; a.rel = 'noopener noreferrer nofollow';
+                frag.appendChild(a);
+                if (trail) frag.appendChild(document.createTextNode(trail));
+                last = m.index + m[0].length;
+            }
+            if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+            return frag;
+        }
+
         function bubble(user, text, className, ts) {
             const el = document.createElement('div');
             el.className = `message ${className}`;
@@ -448,7 +476,8 @@
                 el.appendChild(senderEl);
             }
             const textEl = document.createElement('div');
-            textEl.innerText = text;
+            textEl.className = 'msg-text';
+            textEl.appendChild(linkify(text));
             el.appendChild(textEl);
             if (ts) {
                 const t = document.createElement('div');
