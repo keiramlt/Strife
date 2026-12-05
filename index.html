@@ -155,12 +155,14 @@
         .msg-sender { font-size: 0.75rem; margin-bottom: 0.3rem; opacity: 0.8; font-weight: bold; }
         .msg-time { font-size: 0.65rem; opacity: 0.6; margin-top: 0.3rem; text-align: right; }
         .input-area { padding: 1rem; background-color: var(--side-bg); border-top: 1px solid #333; display: flex; gap: 0.5rem; }
-        .input-area input {
+        .input-area input, .input-area textarea {
             flex: 1; padding: 0.8rem 1.1rem; border-radius: 20px; border: 1px solid #333;
             background-color: #2a2a2a; color: white; outline: none; font-size: 1rem;
             transition: border-color 0.2s ease, box-shadow 0.2s ease;
         }
-        .input-area input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(187,134,252,0.15); }
+        .input-area textarea { resize: none; font-family: inherit; line-height: 1.4; max-height: 9.5rem; overflow-y: auto; align-self: flex-end; display: block; }
+        .input-area button { align-self: flex-end; }
+        .input-area input:focus, .input-area textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(187,134,252,0.15); }
         .input-area button { width: auto; padding: 0.8rem 1.5rem; border-radius: 20px; }
         .outline-btn { width: auto; padding: 0.5rem 1rem; font-size: 0.85rem; background: transparent; border: 1px solid var(--danger); color: var(--danger); }
         .outline-btn:hover { background: rgba(207,102,121,0.15); }
@@ -284,11 +286,11 @@
                     <p class="hint">No account needed. Share the room code and passphrase with the people you want to talk to.</p>
                     <div class="input-group">
                         <label for="guestName">Display name</label>
-                        <input type="text" id="guestName" maxlength="32" placeholder="e.g. Keira" autocomplete="off">
+                        <input type="text" id="guestName" maxlength="32" placeholder="Leave blank for a random name" autocomplete="off">
                     </div>
                     <div class="input-group">
                         <label for="roomCode">Room Code</label>
-                        <input type="text" id="roomCode" placeholder="e.g. session-17625843" autocomplete="off">
+                        <input type="text" id="roomCode" placeholder="Leave blank to create a new room" autocomplete="off">
                     </div>
                     <div class="input-group">
                         <label for="encKey">Encryption Key (Password)</label>
@@ -339,7 +341,7 @@
         </div>
         <div class="chat-messages" id="guest-messages"></div>
         <div class="input-area">
-            <input type="text" id="messageInput" maxlength="4000" placeholder="Type an encrypted message..." autocomplete="off">
+            <textarea id="messageInput" rows="1" maxlength="4000" placeholder="Type an encrypted message... (Shift+Enter for a new line)" autocomplete="off"></textarea>
             <button id="sendBtn">Send</button>
         </div>
     </div>
@@ -399,7 +401,7 @@
             </div>
             <div class="chat-messages empty" id="app-messages">Pick a friend on the left to start an encrypted conversation.</div>
             <div class="input-area" id="dm-input" hidden>
-                <input type="text" id="dmText" maxlength="4000" placeholder="Type an encrypted message..." autocomplete="off">
+                <textarea id="dmText" rows="1" maxlength="4000" placeholder="Type an encrypted message... (Shift+Enter for a new line)" autocomplete="off"></textarea>
                 <button id="dmSend">Send</button>
             </div>
         </div><!-- /main-pane -->
@@ -531,16 +533,23 @@
         $('guest-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const btn  = $('joinBtn');
-            const user = $('guestName').value.trim();
-            const room = $('roomCode').value.trim();
+            const user = $('guestName').value.trim() || randomGuestName();
+            let room   = $('roomCode').value.trim();
             const key  = $('encKey').value;
             $('guest-error').innerText = '';
 
-            if (!user || !room || !key) return $('guest-error').innerText = 'All fields are required.';
+            if (!key) return $('guest-error').innerText = 'A passphrase is required.';
             if (user.length > 32) return $('guest-error').innerText = 'Display name too long (max 32).';
 
             btn.disabled = true; btn.innerText = 'Joining...';
             try {
+                if (!room) { // blank code: ask the server for the shortest unused one
+                    const r = await apiFetch(`${API}?action=newroom`);
+                    if (!r.ok) throw new Error('newroom failed');
+                    room = (await r.json()).room;
+                    if (!room) throw new Error('no room');
+                    $('roomCode').value = room;
+                }
                 const saltRes = await apiFetch(`${API}?room=${encodeURIComponent(room)}&action=salt`);
                 if (!saltRes.ok) throw new Error('salt fetch failed');
                 const { salt } = await saltRes.json();
@@ -565,10 +574,28 @@
             location.reload();
         });
 
+        function randomGuestName() {
+            const b = crypto.getRandomValues(new Uint8Array(4));
+            return 'Guest-' + Array.from(b, x => (x % 36).toString(36)).join('');
+        }
+
+        // Enter sends; Shift+Enter inserts a new line. The box grows with its content.
+        function autoGrow(el) {
+            el.style.height = 'auto';
+            el.style.height = el.scrollHeight + 2 + 'px';
+        }
+        function wireComposer(el, send) {
+            el.addEventListener('input', () => autoGrow(el));
+            el.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+                    e.preventDefault();
+                    send();
+                }
+            });
+        }
+
         $('sendBtn').addEventListener('click', sendMessage);
-        $('messageInput').addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') sendMessage();
-        });
+        wireComposer($('messageInput'), sendMessage);
 
         function startPolling() {
             appendSystemMessage("Connected. Messages are end-to-end encrypted in your browser.");
@@ -607,7 +634,7 @@
             const text = input.value.trim();
             if (!text) return;
             if (enc.encode(text).length > 8000) return alert("Message too long.");
-            input.value = '';
+            input.value = ''; autoGrow(input);
             appendMessage(guestUser, text, 'msg-self');
 
             const ts = Date.now();
@@ -1211,7 +1238,7 @@
             if (!text) return;
             if (enc.encode(text).length > 8000) return alert('Message too long.');
             const peerId = activeId;
-            input.value = '';
+            input.value = ''; autoGrow(input);
 
             try {
                 const ts = Date.now();
@@ -1228,7 +1255,7 @@
                 });
                 await sync(); // our own message comes back through sync, in server order
             } catch (e) {
-                input.value = text; // let them retry
+                input.value = text; autoGrow(input); // let them retry
                 const box = $('app-messages');
                 const el = document.createElement('div');
                 el.style.alignSelf = 'center';
@@ -1242,7 +1269,7 @@
         }
 
         $('dmSend').addEventListener('click', sendDm);
-        $('dmText').addEventListener('keypress', (e) => { if (e.key === 'Enter') sendDm(); });
+        wireComposer($('dmText'), sendDm);
         $('backBtn').addEventListener('click', closeDm);
 
         $('removeBtn').addEventListener('click', async () => {
