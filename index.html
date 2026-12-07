@@ -450,6 +450,7 @@
                 <button id="logoutBtn">Log out</button>
             </div>
             <div id="sidebar-body">
+                <div class="side-msg err" id="sync-msg" style="padding: 0.6rem 1rem 0;" hidden></div>
                 <div class="side-section">
                     <div class="side-title">Add friend</div>
                     <form id="add-form" class="add-row">
@@ -2026,9 +2027,16 @@
                     renderSidebar();
                     refreshHeader();
                 } while (syncAgain);
+                $('sync-msg').hidden = true;
                 maybeRotate();
             } catch (e) {
-                if (e.status === 401) location.reload(); // session ended
+                if (e.status === 401) return location.reload(); // session ended
+                // Never fail silently: a broken sync means no friends, requests or messages show up at all.
+                console.error('sync failed', e);
+                if (e.message !== 'Server unreachable') { // that case already has its own offline screen
+                    $('sync-msg').innerText = `Could not load your chats: ${e.message || 'unknown error'}. Retrying…`;
+                    $('sync-msg').hidden = false;
+                }
             } finally {
                 syncing = false;
             }
