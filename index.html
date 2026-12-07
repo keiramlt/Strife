@@ -2337,7 +2337,7 @@
             $('modal-body').replaceChildren(...nodes);
             $('modal').hidden = false;
         }
-        function closeModal() { $('modal').hidden = true; modalGroup = null; $('modal-body').replaceChildren(); }
+        function closeModal() { $('modal').hidden = true; modalGroup = null; membersSig = null; nameDraft = null; $('modal-body').replaceChildren(); }
         $('modalClose').addEventListener('click', closeModal);
         $('modal').addEventListener('click', (e) => { if (e.target === $('modal')) closeModal(); });
         document.addEventListener('keydown', (e) => {
@@ -2391,10 +2391,16 @@
             openModal('New group', [el('div', 'hint', 'Group messages are end-to-end encrypted. You can only add people who are your friends.'), nameIn, el('div', 'side-title', 'Add friends'), list.node, err, go]);
         });
 
-        function openMembers(gid) { modalGroup = gid; renderMembers(gid); }
+        let membersSig = null, nameDraft = null; // what the open Members dialog shows, and a group name being typed
+        function openMembers(gid) { modalGroup = gid; membersSig = null; nameDraft = null; renderMembers(gid); }
         function renderMembers(gid) {
             const g = groups.get(gid);
             if (!g) return closeModal();
+            // Sync calls this every few seconds: only rebuild when something shown here actually changed,
+            // otherwise it wipes a name being typed and the ticked friends.
+            const sig = JSON.stringify([gid, g.name, g.owner_id, g.epoch, g.members.map(m => m.id), [...friends.keys()]]);
+            if (modalGroup === gid && membersSig === sig && !$('modal').hidden) return;
+            membersSig = sig;
             modalGroup = gid;
             const owner = g.owner_id === currentUser.id;
             const nodes = [];
@@ -2403,14 +2409,17 @@
             if (owner) {
                 const row = el('div', 'add-row');
                 const nameIn = document.createElement('input');
-                nameIn.type = 'text'; nameIn.maxLength = 50; nameIn.value = g.name || '';
+                nameIn.type = 'text'; nameIn.maxLength = 50; nameIn.value = nameDraft ?? (g.name || '');
+                nameIn.addEventListener('input', () => { nameDraft = nameIn.value; });
                 const save = el('button', 'mini-btn', 'Rename'); save.type = 'button';
-                save.addEventListener('click', async () => {
+                const doRename = async () => {
                     const name = nameIn.value.trim();
                     if (!name) return;
-                    save.disabled = true;
-                    try { await renameGroup(g, name); } catch (e) { err.innerText = e.message; save.disabled = false; }
-                });
+                    save.disabled = true; err.innerText = '';
+                    try { await renameGroup(g, name); nameDraft = null; } catch (e) { err.innerText = e.message; save.disabled = false; }
+                };
+                save.addEventListener('click', doRename);
+                nameIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doRename(); } });
                 row.append(nameIn, save);
                 nodes.push(row);
             }
