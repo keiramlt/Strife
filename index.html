@@ -257,12 +257,13 @@
         .message { position: relative; }
         .msg-actions {
             position: absolute; top: -13px; right: 10px; display: flex; gap: 2px; padding: 2px;
+            width: max-content; white-space: nowrap; /* never squeeze to the width of a short message */
             background: #232228; border: 1px solid #3a3a3a; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
             opacity: 0; pointer-events: none; transition: opacity 0.15s ease;
         }
         .message:hover .msg-actions, .message:focus-within .msg-actions { opacity: 1; pointer-events: auto; }
         @media (hover: none) { .msg-actions { opacity: 0.9; pointer-events: auto; position: static; margin-top: 0.3rem; background: transparent; border: none; box-shadow: none; justify-content: flex-end; } }
-        .msg-actions button { width: auto; padding: 0.15rem 0.55rem; font-size: 0.72rem; font-weight: normal; background: transparent; color: var(--text-main); border-radius: 6px; }
+        .msg-actions button { width: auto; flex: none; white-space: nowrap; padding: 0.15rem 0.55rem; font-size: 0.72rem; font-weight: normal; background: transparent; color: var(--text-main); border-radius: 6px; }
         .msg-actions button:hover { background: #3a3a3a; }
         .msg-actions button:last-child:hover { background: rgba(207,102,121,0.25); color: var(--danger); }
         .message.editing { min-width: min(70%, 360px); }
