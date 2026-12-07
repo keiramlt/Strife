@@ -252,6 +252,67 @@
             .card.with-side { flex-direction: column; gap: 1.2rem; }
             #local-accounts { width: auto; border-left: none; padding-left: 0; border-top: 1px solid #333; padding-top: 1.2rem; }
         }
+
+        /* --- Message actions (edit / delete), attachments, upload progress --- */
+        .message { position: relative; }
+        .msg-actions {
+            position: absolute; top: -13px; right: 10px; display: flex; gap: 2px; padding: 2px;
+            background: #232228; border: 1px solid #3a3a3a; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+            opacity: 0; pointer-events: none; transition: opacity 0.15s ease;
+        }
+        .message:hover .msg-actions, .message:focus-within .msg-actions { opacity: 1; pointer-events: auto; }
+        @media (hover: none) { .msg-actions { opacity: 0.9; pointer-events: auto; position: static; margin-top: 0.3rem; background: transparent; border: none; box-shadow: none; justify-content: flex-end; } }
+        .msg-actions button { width: auto; padding: 0.15rem 0.55rem; font-size: 0.72rem; font-weight: normal; background: transparent; color: var(--text-main); border-radius: 6px; }
+        .msg-actions button:hover { background: #3a3a3a; }
+        .msg-actions button:last-child:hover { background: rgba(207,102,121,0.25); color: var(--danger); }
+        .message.editing { min-width: min(70%, 360px); }
+        .edit-box { width: 100%; padding: 0.5rem 0.7rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.35); background: rgba(0,0,0,0.25); color: white; font-size: 1rem; line-height: 1.4; outline: none; resize: none; max-height: 9.5rem; display: block; }
+        .edit-row { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.4rem; }
+        .edit-hint { font-size: 0.7rem; opacity: 0.6; margin-left: auto; }
+        .msg-self .mini-btn.ghost { color: #fff; border-color: rgba(255,255,255,0.4); }
+
+        .att-file { display: flex; align-items: center; gap: 0.7rem; min-width: min(240px, 60vw); }
+        .att-ico { font-size: 1.7rem; line-height: 1; }
+        .att-info { flex: 1; min-width: 0; }
+        .att-name { font-weight: bold; font-size: 0.9rem; overflow-wrap: anywhere; }
+        .att-sub { font-size: 0.72rem; opacity: 0.7; }
+        .att-status { font-size: 0.75rem; margin-top: 0.3rem; }
+        .att-status:empty { display: none; }
+        .att-status.err { color: #ffb4c0; }
+        .msg-other .att-status.err { color: var(--danger); }
+        .att-file .mini-btn { background: rgba(255,255,255,0.18); color: #fff; }
+        .att-file .mini-btn:hover { background: rgba(255,255,255,0.3); }
+        .att-img { max-width: 100%; }
+        .att-img.loading { padding: 2rem 3rem; font-size: 0.85rem; opacity: 0.7; text-align: center; }
+        .att-img img { display: block; max-width: min(100%, 420px); max-height: 340px; border-radius: 10px; cursor: zoom-in; background: rgba(0,0,0,0.2); }
+        .upl { min-width: min(280px, 70vw); }
+        .upl-bar { height: 6px; border-radius: 3px; background: rgba(0,0,0,0.3); margin: 0.5rem 0 0.4rem; overflow: hidden; }
+        .upl-bar > div { height: 100%; width: 0; background: #fff; transition: width 0.2s ease; }
+        .upl-row { display: flex; align-items: center; justify-content: space-between; font-size: 0.75rem; }
+        .attach-btn { width: auto !important; padding: 0.8rem 0.9rem !important; background: #2a2a2a !important; font-weight: normal !important; font-size: 1.05rem; line-height: 1; }
+        .attach-btn:hover { background: #363636 !important; }
+        .drop-over { outline: 2px dashed var(--accent); outline-offset: -6px; }
+
+        /* --- Header buttons, groups, dialogs --- */
+        .hdr-btns { display: flex; gap: 0.5rem; flex-shrink: 0; }
+        #chat-actions { flex-wrap: wrap; justify-content: flex-end; }
+        .side-title-row { display: flex; align-items: center; justify-content: space-between; }
+        .side-title-row .mini-btn { padding: 0.2rem 0.6rem; }
+        #modal { position: fixed; inset: 0; z-index: 900; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(10,10,14,0.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: fadeIn 0.2s ease both; }
+        .modal-card { width: 100%; max-width: 420px; max-height: 88vh; display: flex; flex-direction: column; background: #232228; border: 1px solid rgba(255,255,255,0.07); border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,0.6); animation: fadeUp 0.3s cubic-bezier(.2,.8,.2,1) both; }
+        .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.2rem; border-bottom: 1px solid #333; }
+        .modal-head h3 { color: var(--accent); font-size: 1.1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        #modal-body { padding: 1rem 1.2rem 1.2rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.7rem; }
+        #modal-body > input[type=text], #modal-body .add-row input { width: 100%; padding: 0.7rem; border-radius: 6px; border: 1px solid #333; background: #2a2a2a; color: white; font-size: 1rem; outline: none; }
+        #modal-body > input[type=text]:focus, #modal-body .add-row input:focus { border-color: var(--accent); }
+        #modal-body .error { margin: 0; min-height: 0; }
+        #modal-body .hint { margin: 0; }
+        .checklist { max-height: 220px; overflow-y: auto; border: 1px solid #333; border-radius: 8px; padding: 0.3rem; }
+        .check-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.45rem 0.5rem; border-radius: 6px; cursor: pointer; }
+        .check-row:hover { background: #2a2a2a; }
+        .check-row input { width: 1.05rem; height: 1.05rem; accent-color: var(--accent); }
+        #lightbox { position: fixed; inset: 0; z-index: 950; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(0,0,0,0.88); cursor: zoom-out; animation: fadeIn 0.2s ease both; }
+        #lightbox img { max-width: 100%; max-height: 100%; border-radius: 6px; }
     </style>
     <script>
         // If this device was signed in last time, hide the start screen until the session check finishes.
@@ -347,10 +408,15 @@
     <div id="guest-screen">
         <div class="chat-header">
             <h2 id="room-title">Room: ...</h2>
-            <button id="leaveBtn" class="outline-btn">Leave</button>
+            <div class="hdr-btns">
+                <button id="guestBurnBtn" class="outline-btn" title="Delete every message in this room from the server">Burn chat</button>
+                <button id="leaveBtn" class="outline-btn">Leave</button>
+            </div>
         </div>
         <div class="chat-messages" id="guest-messages"></div>
         <div class="input-area">
+            <button id="guestAttach" class="attach-btn" type="button" title="Attach a file or image" aria-label="Attach a file">📎</button>
+            <input type="file" id="guestFile" multiple hidden>
             <textarea id="messageInput" rows="1" maxlength="4000" placeholder="Type an encrypted message..." title="Enter to send, Shift+Enter for a new line" autocomplete="off" enterkeyhint="send"></textarea>
             <button id="sendBtn">Send</button>
         </div>
@@ -383,6 +449,12 @@
                 </div>
 
                 <div class="side-section">
+                    <div class="side-title side-title-row"><span>Groups</span><button type="button" id="newGroupBtn" class="mini-btn">+ New</button></div>
+                    <div id="group-list"></div>
+                    <div class="side-empty" id="group-empty">No groups yet. Start one with your friends.</div>
+                </div>
+
+                <div class="side-section">
                     <div class="side-title">Friends</div>
                     <div id="friend-list"></div>
                     <div class="side-empty" id="friend-empty">No friends yet. Add someone by username.</div>
@@ -404,29 +476,45 @@
                         <div id="chat-sub"></div>
                     </div>
                 </div>
-                <div id="chat-actions" hidden>
-                    <button id="removeBtn" class="outline-btn">Remove</button>
-                    <button id="blockBtn" class="outline-btn">Block</button>
-                </div>
+                <div id="chat-actions" hidden></div>
             </div>
-            <div class="chat-messages empty" id="app-messages">Pick a friend on the left to start an encrypted conversation.</div>
+            <div class="chat-messages empty" id="app-messages">Pick a friend or group on the left to start an encrypted conversation.</div>
             <div class="input-area" id="dm-input" hidden>
+                <button id="dmAttach" class="attach-btn" type="button" title="Attach a file or image" aria-label="Attach a file">📎</button>
+                <input type="file" id="dmFile" multiple hidden>
                 <textarea id="dmText" rows="1" maxlength="4000" placeholder="Type an encrypted message..." title="Enter to send, Shift+Enter for a new line" autocomplete="off" enterkeyhint="send"></textarea>
                 <button id="dmSend">Send</button>
             </div>
         </div><!-- /main-pane -->
     </div><!-- /app-shell -->
 
+    <!-- Dialog (new group, members) and image viewer -->
+    <div id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-card">
+            <div class="modal-head"><h3 id="modal-title"></h3><button type="button" id="modalClose" class="mini-btn ghost">Close</button></div>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+    <div id="lightbox" hidden><img id="lightbox-img" alt=""></div>
+
     <script>
         // --- Config ---
         const API = "https://kei.mt/chat/api.php"; // change if api.php moves
+        const PETABOX = "https://kei.mt/petabox/api.php"; // PetaBox backend (chat attachments)
         const RESUME_HINT = 'strife_resume';        // set while signed in, so boot can skip the start screen
         const PBKDF2_ITERATIONS = 600000;         // OWASP 2023+ guidance
         const SYNC_MS = 3000;
+        const MAX_TEXT_BYTES = 8000;
+        const IMG_AUTO_MAX = 15 * 1024 * 1024;     // images up to this size are shown inline automatically
+        const IMG_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif', 'image/bmp']; // no SVG on purpose
+        const MAX_UPLOAD_PARALLEL = 3;
 
         const enc = new TextEncoder();
         const dec = new TextDecoder();
         const $ = (id) => document.getElementById(id);
+        const rand = (n) => crypto.getRandomValues(new Uint8Array(n));
+        const randHex = (n) => Array.from(rand(n), b => b.toString(16).padStart(2, '0')).join('');
+        const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
         // --- Byte helpers ---
         function b64ToBytes(b64) {
@@ -441,13 +529,35 @@
             for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]);
             return btoa(s);
         }
+        // URL-safe base64 (no padding), the format PetaBox uses for keys and metadata
+        function b64u(bytes) {
+            let s = '';
+            for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192));
+            return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+        function unb64u(str) {
+            const bin = atob(str.replace(/-/g, '+').replace(/_/g, '/'));
+            return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+        }
 
         function scrollDown(box, smooth = true) {
             box.scrollTo({ top: box.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
         }
         function popIn(el) { el.classList.add('pop'); return el; }
+        function fmtBytes(b) {
+            const u = ['B', 'KB', 'MB', 'GB']; let i = 0;
+            while (b >= 1024 && i < 3) { b /= 1024; i++; }
+            return (i ? b.toFixed(b < 10 ? 1 : 0) : b.toFixed(0)) + ' ' + u[i];
+        }
+        function fmtLeft(ms) {
+            if (ms <= 0) return 'expired';
+            const m = Math.round(ms / 60000);
+            if (m < 60) return `in ${Math.max(m, 1)} min`;
+            const h = Math.round(m / 60);
+            if (h < 48) return `in ${h} h`;
+            return `in ${Math.round(h / 24)} days`;
+        }
 
-        // Message bubble (innerText only — no HTML injection)
         // Turn http(s) URLs into safe links. Built with DOM nodes (never innerHTML), so message text can't inject markup.
         function linkify(text) {
             const frag = document.createDocumentFragment();
@@ -473,26 +583,452 @@
             return frag;
         }
 
-        function bubble(user, text, className, ts) {
-            const el = document.createElement('div');
-            el.className = `message ${className}`;
-            if (className.indexOf('msg-self') === -1 && user) {
-                const senderEl = document.createElement('div');
-                senderEl.className = 'msg-sender';
-                senderEl.innerText = user;
-                el.appendChild(senderEl);
+        // =====================================================================
+        //  MESSAGE BODIES
+        //  Plain text is stored as-is. An attachment is a small JSON note inside the encrypted
+        //  message: where the file lives on PetaBox, its decryption key, and a delete token.
+        //  Only people who can decrypt the chat message ever see that key.
+        // =====================================================================
+        const RE_FILE_ID = /^[a-f0-9]{32}$/;
+        const RE_FILE_KEY = /^[A-Za-z0-9_-]{43}$/;
+        function encodeFileBody(f) {
+            return JSON.stringify({ strife: 1, file: { id: f.id, key: f.key, dt: f.dt, name: f.name, type: f.type, size: f.size, x: f.x } });
+        }
+        // -> { text } | { file } . Anything that is not a well-formed attachment note is just text.
+        function decodeBody(s) {
+            if (s.charCodeAt(0) === 123 && s.startsWith('{"strife":1')) {
+                try {
+                    const f = JSON.parse(s).file;
+                    if (f && RE_FILE_ID.test(f.id) && RE_FILE_KEY.test(f.key) && typeof f.name === 'string' && f.name.length <= 255
+                        && typeof f.type === 'string' && f.type.length <= 100 && Number.isSafeInteger(f.size) && f.size >= 0
+                        && (f.dt === undefined || RE_FILE_KEY.test(f.dt)) && (f.x === undefined || Number.isSafeInteger(f.x))) {
+                        return { file: { id: f.id, key: f.key, dt: f.dt, name: f.name, type: f.type, size: f.size, x: f.x } };
+                    }
+                } catch (e) { /* not an attachment */ }
             }
-            const textEl = document.createElement('div');
-            textEl.className = 'msg-text';
-            textEl.appendChild(linkify(text));
-            el.appendChild(textEl);
-            if (ts) {
+            return { text: s };
+        }
+
+        // =====================================================================
+        //  PETABOX (chat attachments)
+        //  Files are encrypted in this browser with a fresh random key per file, exactly like PetaBox
+        //  does it. The key travels only inside the encrypted chat message, never to a server.
+        // =====================================================================
+        const TAG = 16; // AES-GCM tag per chunk
+        const subtle = crypto.subtle;
+        async function hkdfBytes(ikm, info) {
+            const k = await subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']);
+            return new Uint8Array(await subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: enc.encode(info) }, k, 256));
+        }
+        const aesKey = (raw) => subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+        async function fileKeys(fileKey) {
+            return { data: await aesKey(await hkdfBytes(fileKey, 'petabox-data-v1')), meta: await aesKey(await hkdfBytes(fileKey, 'petabox-meta-v1')) };
+        }
+        const chunkNonce = (i) => { const n = new Uint8Array(12); new DataView(n.buffer).setUint32(8, i); return n; };
+        const chunkAad = (i, last) => { const a = new Uint8Array(5); new DataView(a.buffer).setUint32(0, i); a[4] = last ? 1 : 0; return a; };
+        const encryptChunk = async (key, i, last, plain) => new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv: chunkNonce(i), additionalData: chunkAad(i, last) }, key, plain));
+        const decryptChunk = async (key, i, last, ct) => new Uint8Array(await subtle.decrypt({ name: 'AES-GCM', iv: chunkNonce(i), additionalData: chunkAad(i, last) }, key, ct));
+        async function encryptMeta(key, obj) {
+            const iv = rand(12), ct = new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(obj))));
+            return b64u(Uint8Array.from([...iv, ...ct]));
+        }
+        async function decryptMeta(key, str) {
+            const raw = unb64u(str);
+            return JSON.parse(dec.decode(await subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, key, raw.slice(12))));
+        }
+
+        // Plain fetch to PetaBox. No cookies are sent: Strife is not logged in there, the signed ticket is the permission.
+        async function pb(action, { body, query = '', headers = {}, signal } = {}) {
+            let res;
+            try {
+                res = await fetch(`${PETABOX}?action=${action}${query}`, {
+                    method: body !== undefined ? 'POST' : 'GET', signal, credentials: 'omit',
+                    headers: { ...(body !== undefined ? { 'Content-Type': 'text/plain' } : {}), ...headers }, // text/plain: no CORS preflight
+                    body: body !== undefined ? JSON.stringify(body) : undefined,
+                });
+            } catch (e) { if (e.name === 'AbortError') throw e; throw new Error('Could not reach the file server.'); }
+            let data = null; try { data = await res.json(); } catch (e) {}
+            if (!res.ok) throw Object.assign(new Error(data?.error || `File server error (${res.status})`), { status: res.status });
+            return data;
+        }
+        let pbCfgPromise = null;
+        const pbConfig = () => (pbCfgPromise ||= pb('config').catch((e) => { pbCfgPromise = null; throw e; }));
+
+        // Best effort: the uploader's delete token removes the file from PetaBox right away.
+        function pbDelete(f) {
+            if (!f || !f.dt) return Promise.resolve();
+            return pb('upload_delete', { body: {}, query: `&id=${f.id}`, headers: { 'X-Upload-Token': f.dt } }).catch(() => {});
+        }
+        async function pbDeleteMany(files) {
+            const list = files.slice();
+            await Promise.all(Array.from({ length: Math.min(4, list.length) }, async () => { while (list.length) await pbDelete(list.shift()); }));
+        }
+
+        function putChunk(id, token, n, body, signal, onBytes) {
+            return new Promise((resolve, reject) => {
+                const x = new XMLHttpRequest();
+                x.open('POST', `${PETABOX}?action=upload_chunk&id=${id}&n=${n}`);
+                x.setRequestHeader('Content-Type', 'application/octet-stream');
+                x.setRequestHeader('X-Upload-Token', token);
+                x.upload.onprogress = (e) => onBytes(e.loaded);
+                x.onload = () => {
+                    if (x.status === 200) return resolve();
+                    let m = 'Upload failed'; try { m = JSON.parse(x.responseText).error || m; } catch (e) {}
+                    reject(Object.assign(new Error(m), { fatal: x.status >= 400 && x.status < 500 && x.status !== 408 && x.status !== 429 }));
+                };
+                x.onerror = () => reject(new Error('Network error'));
+                x.onabort = () => reject(Object.assign(new Error('Cancelled'), { fatal: true }));
+                signal.addEventListener('abort', () => x.abort(), { once: true });
+                x.send(body);
+            });
+        }
+
+        // Encrypt + upload one file. Resolves with the attachment note that goes into the chat message.
+        async function uploadAttachment(file, ticket, signal, onProgress) {
+            const cfg = await pbConfig();
+            const keys0 = rand(32), keys = await fileKeys(keys0);
+            const encMeta = await encryptMeta(keys.meta, { name: file.name, type: file.type || '', size: file.size });
+            const r = await pb('upload_create', { body: { size: file.size, encMeta, ticket }, signal });
+            const id = r.id, token = r.uploadToken, ch = r.chunkSize;
+            const total = Math.max(1, Math.ceil(file.size / ch));
+            const sent = new Array(total).fill(0), encTotal = file.size + total * TAG;
+            const report = () => onProgress(Math.min(1, sent.reduce((a, b) => a + b, 0) / encTotal));
+            const todo = Array.from({ length: total }, (_, i) => i);
+            let failure = null;
+            const prep = (n) => file.slice(n * ch, Math.min(n * ch + ch, file.size)).arrayBuffer()
+                .then((b) => encryptChunk(keys.data, n, n === total - 1, new Uint8Array(b)));
+            async function worker() {
+                while (todo.length && !failure) {
+                    const n = todo.shift();
+                    try {
+                        const ct = await prep(n);
+                        for (let attempt = 1; ; attempt++) {
+                            try { await putChunk(id, token, n, new Blob([ct]), signal, (b) => { sent[n] = b; report(); }); sent[n] = ct.length; report(); break; }
+                            catch (e) {
+                                if (e.fatal || signal.aborted || attempt >= 4) throw e;
+                                sent[n] = 0; await sleep(800 * attempt * attempt);
+                            }
+                        }
+                    } catch (e) { failure ||= e; return; }
+                }
+            }
+            try {
+                await Promise.all(Array.from({ length: Math.min(MAX_UPLOAD_PARALLEL, total) }, worker));
+                if (signal.aborted) throw new Error('Cancelled');
+                if (failure) throw failure;
+                await pb('upload_finish', { body: {}, query: `&id=${id}`, headers: { 'X-Upload-Token': token }, signal });
+            } catch (e) {
+                pbDelete({ id, dt: token }); // don't leave a half-finished upload behind
+                throw e;
+            }
+            return { id, key: b64u(keys0), dt: token, name: file.name, type: file.type || '', size: file.size, x: Date.now() + (cfg.chatExpirySec || 0) * 1000 };
+        }
+
+        // Download + decrypt a chat attachment into a Blob.
+        async function fetchAttachment(f, onProgress, signal) {
+            const keys = await fileKeys(unb64u(f.key));
+            let meta;
+            try { meta = await pb('file_meta', { query: `&id=${f.id}`, signal }); }
+            catch (e) { if (e.status === 404) throw Object.assign(new Error('This file has expired or was deleted.'), { gone: true }); throw e; }
+            try { await decryptMeta(keys.meta, meta.encMeta); } catch (e) { throw new Error('This file does not match its key.'); }
+            if (meta.size > 300 * 1024 * 1024) throw new Error('This file is larger than chat attachments are allowed to be.');
+            const ENC = meta.chunkSize + TAG, total = meta.chunks, encTotal = meta.size + total * TAG;
+            const expectedLen = (i) => (i < total - 1 ? ENC : encTotal - i * ENC);
+            const res = await fetch(`${PETABOX}?action=file_blob&id=${f.id}`, { credentials: 'omit', signal });
+            if (!res.ok) throw new Error(res.status === 404 ? 'This file has expired or was deleted.' : `File server error (${res.status})`);
+            const reader = res.body.getReader(), parts = [];
+            let idx = 0, cur = new Uint8Array(expectedLen(0)), fill = 0;
+            for (;;) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                for (let p = 0; p < value.length && idx < total;) {
+                    const take = Math.min(value.length - p, cur.length - fill);
+                    cur.set(value.subarray(p, p + take), fill); fill += take; p += take;
+                    if (fill === cur.length) {
+                        try { parts.push(await decryptChunk(keys.data, idx, idx === total - 1, cur)); }
+                        catch (e) { throw new Error('Decryption failed: the file is corrupted or the key is wrong.'); }
+                        idx++; fill = 0; onProgress(idx / total);
+                        if (idx < total) cur = new Uint8Array(expectedLen(idx));
+                    }
+                }
+            }
+            if (idx < total) throw new Error('Connection closed early.');
+            return new Blob(parts, { type: IMG_TYPES.includes(f.type) ? f.type : 'application/octet-stream' });
+        }
+
+        // --- Attachment rendering ---
+        const imgUrls = new Map(); // file id -> Promise<object URL>, so an image is only fetched once
+        function imageUrl(f) {
+            if (!imgUrls.has(f.id)) {
+                const p = fetchAttachment(f, () => {}).then((blob) => URL.createObjectURL(blob));
+                p.catch(() => imgUrls.delete(f.id));
+                imgUrls.set(f.id, p);
+            }
+            return imgUrls.get(f.id);
+        }
+        function fileEmoji(f) {
+            const t = f.type || '';
+            if (t.startsWith('image/')) return '🖼️';
+            if (t.startsWith('audio/')) return '🎵';
+            if (t.startsWith('video/')) return '🎬';
+            if (t === 'application/pdf') return '📕';
+            if (/zip|rar|7z|tar|gzip/.test(t)) return '🗜️';
+            return '📄';
+        }
+        function openLightbox(url, name) {
+            const box = $('lightbox'), img = $('lightbox-img');
+            img.src = url; img.alt = name; box.hidden = false;
+        }
+        function triggerDownload(blob, name) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = name;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
+        }
+
+        function fileCard(f, note) {
+            const card = document.createElement('div');
+            card.className = 'att-file';
+            const ico = document.createElement('div'); ico.className = 'att-ico'; ico.innerText = fileEmoji(f);
+            const info = document.createElement('div'); info.className = 'att-info';
+            const name = document.createElement('div'); name.className = 'att-name'; name.innerText = f.name;
+            const sub = document.createElement('div'); sub.className = 'att-sub';
+            const left = f.x ? f.x - Date.now() : null;
+            sub.innerText = fmtBytes(f.size) + (left !== null ? ' · ' + (left > 0 ? 'expires ' + fmtLeft(left) : 'expired') : '');
+            info.append(name, sub);
+            const btn = document.createElement('button');
+            btn.type = 'button'; btn.className = 'mini-btn'; btn.innerText = 'Download';
+            const status = document.createElement('div'); status.className = 'att-status';
+            if (note) status.innerText = note;
+            btn.addEventListener('click', async () => {
+                btn.disabled = true; status.className = 'att-status'; status.innerText = '';
+                try {
+                    const blob = await fetchAttachment(f, (p) => { btn.innerText = Math.round(p * 100) + '%'; });
+                    triggerDownload(blob, f.name);
+                } catch (e) { status.className = 'att-status err'; status.innerText = e.message || 'Download failed.'; }
+                btn.innerText = 'Download'; btn.disabled = false;
+            });
+            card.append(ico, info, btn);
+            const wrap = document.createElement('div');
+            wrap.append(card, status);
+            return wrap;
+        }
+
+        function attachmentNode(f) {
+            const wrap = document.createElement('div');
+            wrap.className = 'att';
+            if (!IMG_TYPES.includes(f.type)) { wrap.appendChild(fileCard(f)); return wrap; }
+            const show = async () => {
+                const holder = document.createElement('div');
+                holder.className = 'att-img loading'; holder.innerText = 'Loading image…';
+                wrap.replaceChildren(holder);
+                try {
+                    const url = await imageUrl(f);
+                    const img = document.createElement('img');
+                    img.alt = f.name; img.title = f.name;
+                    img.addEventListener('load', () => { holder.className = 'att-img'; holder.replaceChildren(img); });
+                    img.addEventListener('error', () => { imgUrls.delete(f.id); wrap.replaceChildren(fileCard(f, 'This file is not a valid image.')); });
+                    img.addEventListener('click', () => openLightbox(url, f.name));
+                    img.src = url;
+                } catch (e) { wrap.replaceChildren(fileCard(f, e.message)); }
+            };
+            if (f.size <= IMG_AUTO_MAX) show();
+            else {
+                const card = fileCard(f);
+                const pv = document.createElement('button');
+                pv.type = 'button'; pv.className = 'mini-btn ghost'; pv.innerText = 'Preview';
+                pv.addEventListener('click', show);
+                card.querySelector('.att-file').insertBefore(pv, card.querySelector('.att-file .mini-btn'));
+                wrap.appendChild(card);
+            }
+            return wrap;
+        }
+
+        // =====================================================================
+        //  MESSAGE VIEW (shared by guest rooms, DMs and groups)
+        //  A message object: { k, mine, body: {text}|{file}|null, ts, edited, ops, view, senderName() }
+        //  ops (own messages only): { edit(newText), del() }
+        // =====================================================================
+        function renderMsg(m) {
+            const el = document.createElement('div');
+            el.className = 'message ' + (m.body === null ? 'msg-other msg-error' : (m.mine ? 'msg-self' : 'msg-other'));
+            el.dataset.k = m.k;
+            if (!m.mine) {
+                const nm = m.senderName ? m.senderName() : null;
+                if (nm) {
+                    const s = document.createElement('div');
+                    s.className = 'msg-sender'; s.innerText = nm;
+                    el.appendChild(s);
+                }
+            }
+            if (m.body === null) {
                 const t = document.createElement('div');
-                t.className = 'msg-time';
-                t.innerText = new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                t.className = 'msg-text'; t.innerText = '🔒 [Could not decrypt this message]';
+                el.appendChild(t);
+            } else if (m.body.file) {
+                el.appendChild(attachmentNode(m.body.file));
+            } else {
+                const t = document.createElement('div');
+                t.className = 'msg-text';
+                t.appendChild(linkify(m.body.text));
                 el.appendChild(t);
             }
+            const meta = document.createElement('div');
+            meta.className = 'msg-time';
+            meta.innerText = (m.edited ? 'edited · ' : '') + (m.ts ? new Date(m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '');
+            el.appendChild(meta);
+
+            if (m.mine && m.ops && !m.pending) {
+                const bar = document.createElement('div');
+                bar.className = 'msg-actions';
+                if (m.body && m.body.text !== undefined && m.ops.edit) bar.appendChild(actionBtn('Edit', () => startEdit(el, m)));
+                if (m.ops.del) bar.appendChild(actionBtn('Delete', async () => {
+                    const what = m.body && m.body.file ? 'this file' : 'this message';
+                    if (!confirm(`Delete ${what} for everyone in the chat?`)) return;
+                    try { await m.ops.del(); } catch (e) { alert(e.message || 'Could not delete.'); }
+                }));
+                el.appendChild(bar);
+            }
             return el;
+        }
+        function actionBtn(label, fn) {
+            const b = document.createElement('button');
+            b.type = 'button'; b.innerText = label; b.addEventListener('click', fn);
+            return b;
+        }
+
+        function startEdit(el, m) {
+            const textEl = el.querySelector('.msg-text');
+            if (!textEl || el.classList.contains('editing')) return;
+            el.classList.add('editing');
+            const ta = document.createElement('textarea');
+            ta.className = 'edit-box'; ta.value = m.body.text; ta.maxLength = 4000; ta.rows = 1;
+            const row = document.createElement('div');
+            row.className = 'edit-row';
+            const save = document.createElement('button'); save.type = 'button'; save.className = 'mini-btn'; save.innerText = 'Save';
+            const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'mini-btn ghost'; cancel.innerText = 'Cancel';
+            const hint = document.createElement('span'); hint.className = 'edit-hint'; hint.innerText = 'Esc to cancel';
+            row.append(save, cancel, hint);
+            textEl.replaceWith(ta); el.querySelector('.msg-actions')?.remove(); ta.after(row);
+            autoGrow(ta); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+            const done = () => m.view.update(m);
+            const doSave = async () => {
+                const text = ta.value.trim();
+                if (!text) return alert('A message can\'t be empty. Use Delete to remove it.');
+                if (enc.encode(text).length > MAX_TEXT_BYTES) return alert('Message too long.');
+                if (text === m.body.text) return done();
+                save.disabled = cancel.disabled = ta.disabled = true;
+                try {
+                    await m.ops.edit(text);
+                    m.body = { text }; m.edited = true;
+                    done();
+                } catch (e) {
+                    save.disabled = cancel.disabled = ta.disabled = false;
+                    alert(e.message || 'Could not edit the message.');
+                }
+            };
+            save.addEventListener('click', doSave);
+            cancel.addEventListener('click', done);
+            ta.addEventListener('input', () => autoGrow(ta));
+            ta.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') { e.preventDefault(); done(); }
+                else if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !touchOnly.matches) { e.preventDefault(); doSave(); }
+            });
+        }
+
+        class MsgView {
+            constructor(id) { this.id = id; this.nodes = new Map(); }
+            get box() { return $(this.id); }
+            clear() { this.nodes.clear(); this.box.replaceChildren(); }
+            add(m, animate = true) {
+                const n = renderMsg(m);
+                this.nodes.set(m.k, n);
+                this.box.appendChild(animate ? popIn(n) : n);
+                return n;
+            }
+            update(m) {
+                const old = this.nodes.get(m.k);
+                if (!old) return;
+                const n = renderMsg(m);
+                old.replaceWith(n);
+                this.nodes.set(m.k, n);
+            }
+            remove(k) {
+                const n = this.nodes.get(k);
+                if (n) { n.remove(); this.nodes.delete(k); }
+            }
+            note(text, isError = false) {
+                const el = document.createElement('div');
+                el.style.alignSelf = 'center'; el.style.fontSize = '0.85rem';
+                el.style.color = isError ? 'var(--danger)' : '#888';
+                el.style.textAlign = 'center';
+                el.innerText = text; el.className = 'pop';
+                this.box.appendChild(el);
+                scrollDown(this.box);
+                return el;
+            }
+        }
+        const guestView = new MsgView('guest-messages');
+        const mainView = new MsgView('app-messages');
+
+        // Upload progress bubble (only on this screen, never sent anywhere)
+        function uploadBubble(view, file, onCancel) {
+            const el = document.createElement('div');
+            el.className = 'message msg-self upl pop';
+            const name = document.createElement('div'); name.className = 'att-name'; name.innerText = `Uploading ${file.name} (${fmtBytes(file.size)})`;
+            const bar = document.createElement('div'); bar.className = 'upl-bar';
+            const fill = document.createElement('div'); bar.appendChild(fill);
+            const row = document.createElement('div'); row.className = 'upl-row';
+            const pct = document.createElement('span'); pct.innerText = 'Encrypting…';
+            const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'mini-btn ghost'; cancel.innerText = 'Cancel';
+            cancel.addEventListener('click', onCancel);
+            row.append(pct, cancel);
+            el.append(name, bar, row);
+            view.box.appendChild(el); scrollDown(view.box);
+            return {
+                set(p) { fill.style.width = (p * 100).toFixed(1) + '%'; pct.innerText = p >= 1 ? 'Finishing…' : Math.round(p * 100) + '%'; },
+                remove() { el.remove(); },
+            };
+        }
+
+        // Upload files one after another and post each one to the chat.
+        // ctx: { view, limitKey, ticket(): Promise<string>, post(plaintext): Promise<void> }
+        async function sendFiles(list, ctx) {
+            let cfg;
+            try { cfg = await pbConfig(); } catch (e) { return ctx.view.note('Could not reach the file server.', true); }
+            if (!cfg.chatEnabled) return ctx.view.note('File sharing is not available on this server.', true);
+            const max = cfg[ctx.limitKey];
+            for (const file of list) {
+                if (file.size === 0) { ctx.view.note(`${file.name}: that file is empty.`, true); continue; }
+                if (file.size > max) { ctx.view.note(`${file.name} is too big: the limit here is ${fmtBytes(max)}.`, true); continue; }
+                const ctl = new AbortController();
+                const ub = uploadBubble(ctx.view, file, () => ctl.abort());
+                try {
+                    const ticket = await ctx.ticket();
+                    const f = await uploadAttachment(file, ticket, ctl.signal, (p) => ub.set(p));
+                    ub.remove();
+                    await ctx.post(encodeFileBody(f));
+                } catch (e) {
+                    ub.remove();
+                    if (ctl.signal.aborted) ctx.view.note(`Cancelled ${file.name}.`);
+                    else ctx.view.note(`${file.name}: ${e.message || 'Upload failed.'}`, true);
+                }
+            }
+        }
+        // Wire a paperclip button, drag & drop and paste for one composer.
+        function wireAttach({ button, input, textarea, dropZone, getCtx }) {
+            const go = (files) => { const c = getCtx(); if (c && files.length) sendFiles([...files], c); };
+            button.addEventListener('click', () => input.click());
+            input.addEventListener('change', () => { go(input.files); input.value = ''; });
+            textarea.addEventListener('paste', (e) => {
+                const files = e.clipboardData && e.clipboardData.files;
+                if (files && files.length) { e.preventDefault(); go(files); }
+            });
+            const hasFiles = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+            dropZone.addEventListener('dragover', (e) => { if (hasFiles(e)) { e.preventDefault(); dropZone.classList.add('drop-over'); } });
+            dropZone.addEventListener('dragleave', (e) => { if (e.target === dropZone) dropZone.classList.remove('drop-over'); });
+            dropZone.addEventListener('drop', (e) => { dropZone.classList.remove('drop-over'); if (hasFiles(e)) { e.preventDefault(); go(e.dataTransfer.files); } });
         }
 
         // =====================================================================
@@ -525,20 +1061,23 @@
 
         // =====================================================================
         //  GUEST ROOMS (shared passphrase, no account)
+        //  The passphrase gives 64 bytes: 32 are the AES key (never sent), 32 are a "proof"
+        //  the server stores a hash of, so only people who know the passphrase can write to or burn the room.
         // =====================================================================
-        let guestKey, guestUser, guestRoom;
+        let guestKey, guestProof, guestUser, guestRoom;
         let lastTime = 0;
         let pollInterval;
-        const seen = new Set(); // anti-replay: authenticated (user|ts) tuples already shown
+        const guestMsgs = new Map();  // message id -> message object (so edits, deletes and burns can find it)
+        const guestGone = new Set();  // ids deleted (or burned) so a late poll can't bring them back
 
-        async function deriveRoomKey(password, saltBytes) {
-            const keyMaterial = await crypto.subtle.importKey(
-                "raw", enc.encode(password), { name: "PBKDF2" }, false, ["deriveKey"]
-            );
-            return await crypto.subtle.deriveKey(
-                { name: "PBKDF2", salt: saltBytes, iterations: PBKDF2_ITERATIONS, hash: "SHA-256" },
-                keyMaterial, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]
-            );
+        async function deriveRoomMaterial(password, saltBytes) {
+            const keyMaterial = await crypto.subtle.importKey("raw", enc.encode(password), { name: "PBKDF2" }, false, ["deriveBits"]);
+            const bits = new Uint8Array(await crypto.subtle.deriveBits(
+                { name: "PBKDF2", salt: saltBytes, iterations: PBKDF2_ITERATIONS, hash: "SHA-256" }, keyMaterial, 512
+            ));
+            // (the first 32 bytes are exactly what the old 256-bit derivation produced, so existing rooms keep working)
+            const key = await crypto.subtle.importKey("raw", bits.slice(0, 32), "AES-GCM", false, ["encrypt", "decrypt"]);
+            return { key, proof: bytesToB64(bits.slice(32)) };
         }
 
         function buildAAD(room, user, ts) {
@@ -566,6 +1105,18 @@
             }
         }
 
+        // POST/GET a guest-room action; returns the Response (throws on network failure).
+        const guestUrl = (action) => `${API}?room=${encodeURIComponent(guestRoom)}${action ? '&action=' + action : ''}`;
+        async function guestCall(action, body) {
+            const res = await apiFetch(guestUrl(action), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+            if (!res.ok) {
+                let msg = 'Request failed.';
+                try { msg = (await res.json()).error || msg; } catch (e) {}
+                throw Object.assign(new Error(msg), { status: res.status });
+            }
+            return res;
+        }
+
         $('guest-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const btn  = $('joinBtn');
@@ -591,9 +1142,21 @@
                 const { salt } = await saltRes.json();
                 if (!salt) throw new Error('no salt');
 
-                guestUser = user;
+                const material = await deriveRoomMaterial(key, b64ToBytes(salt));
                 guestRoom = room;
-                guestKey = await deriveRoomKey(key, b64ToBytes(salt));
+                // The first person into a room registers the proof; everyone else has to match it.
+                const claim = await apiFetch(`${API}?room=${encodeURIComponent(room)}&action=claim`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ auth: material.proof })
+                });
+                if (claim.status === 403) {
+                    btn.disabled = false; btn.innerText = 'Join Room';
+                    return $('guest-error').innerText = 'Wrong passphrase for this room.';
+                }
+                if (!claim.ok) throw new Error('claim failed');
+
+                guestUser = user;
+                guestKey = material.key;
+                guestProof = material.proof;
             } catch (err) {
                 btn.disabled = false; btn.innerText = 'Join Room';
                 return $('guest-error').innerText = "Could not reach the server. Make sure it's running over HTTPS.";
@@ -657,9 +1220,33 @@
         wireComposer($('messageInput'), sendMessage);
 
         function startPolling() {
-            appendSystemMessage("Connected. Messages are end-to-end encrypted in your browser.");
+            guestView.note("Connected. Messages are end-to-end encrypted in your browser.");
             pollInterval = setInterval(fetchMessages, 2000);
             fetchMessages();
+        }
+
+        // Build the in-memory message for a guest-room message and give own messages edit/delete powers.
+        function guestMsg(id, user, plain, ts, mine, secret, edited) {
+            const m = {
+                k: id, id, mine, user, ts, edited: !!edited, plain, secret, view: guestView,
+                body: plain === null ? null : decodeBody(plain),
+                senderName: () => user,
+            };
+            if (mine) {
+                m.ops = {
+                    edit: async (text) => {
+                        const { iv, ciphertext } = await encryptMessage(text, user, ts); // same timestamp: the authenticated data stays the same
+                        await guestCall('edit', { id, secret, iv, ciphertext });
+                        m.plain = text;
+                    },
+                    del: async () => {
+                        await guestCall('delete', { id, secret });
+                        guestGone.add(id); guestMsgs.delete(id); guestView.remove(id);
+                        if (m.body && m.body.file) pbDelete(m.body.file);
+                    },
+                };
+            }
+            return m;
         }
 
         async function fetchMessages() {
@@ -668,23 +1255,57 @@
                 const messages = await res.json();
                 if (!Array.isArray(messages)) return;
 
-                for (let data of messages) {
+                for (const data of messages) {
                     lastTime = Math.max(lastTime, data.timestamp || 0);
-                    if (data.user === guestUser) continue;
+                    const id = data.id;
 
-                    const tag = `${data.user}|${data.ts}`;
-                    if (seen.has(tag)) continue;
-
-                    const plaintext = await decryptMessage(data.ciphertext, data.iv, data.user, data.ts);
-                    if (plaintext === null) {
-                        appendMessage(data.user, "🔒 [Unverified — wrong key or tampered message]", 'msg-other msg-error');
-                    } else {
-                        seen.add(tag);
-                        appendMessage(data.user, plaintext, 'msg-other');
+                    if (data.burn) { // someone burned the room
+                        guestView.clear(); guestMsgs.clear(); guestGone.clear();
+                        guestView.note('This chat was burned. All messages were deleted.');
+                        continue;
                     }
+                    if (!id || guestGone.has(id)) continue;
+                    if (data.deleted) {
+                        guestGone.add(id);
+                        if (guestMsgs.delete(id)) guestView.remove(id);
+                        continue;
+                    }
+
+                    const known = guestMsgs.get(id);
+                    if (known && !data.edited) continue;   // already shown (our own message coming back, or a repeat)
+                    const plain = await decryptMessage(data.ciphertext, data.iv, data.user, data.ts);
+                    if (known) { // an edit
+                        if (plain !== null && plain !== known.plain) {
+                            known.plain = plain; known.body = decodeBody(plain); known.edited = true;
+                            guestView.update(known);
+                        }
+                        continue;
+                    }
+                    const m = guestMsg(id, data.user, plain, data.ts, false, null, data.edited);
+                    guestMsgs.set(id, m);
+                    guestView.add(m);
+                    scrollDown(guestView.box);
                 }
             } catch (e) {
                 // Ignore transient network errors.
+            }
+        }
+
+        // Post one plaintext (text or attachment note) to the room.
+        async function guestPost(plain) {
+            const ts = Date.now();
+            const id = randHex(8), secret = b64u(rand(24));
+            const { iv, ciphertext } = await encryptMessage(plain, guestUser, ts);
+            const m = guestMsg(id, guestUser, plain, ts, true, secret, false);
+            m.pending = true;
+            guestMsgs.set(id, m);
+            guestView.add(m); scrollDown(guestView.box);
+            try {
+                await guestCall('', { user: guestUser, iv, ciphertext, ts, id, secret, auth: guestProof });
+                m.pending = false; guestView.update(m);
+            } catch (e) {
+                guestMsgs.delete(id); guestView.remove(id);
+                guestView.note(e.status === 429 ? 'Slow down a little.' : (e.message === 'Server unreachable' ? 'Failed to send message to server.' : 'Server rejected the message.'), true);
             }
         }
 
@@ -692,43 +1313,30 @@
             const input = $('messageInput');
             const text = input.value.trim();
             if (!text) return;
-            if (enc.encode(text).length > 8000) return alert("Message too long.");
+            if (enc.encode(text).length > MAX_TEXT_BYTES) return alert("Message too long.");
             input.value = ''; autoGrow(input);
-            appendMessage(guestUser, text, 'msg-self');
+            await guestPost(text);
+        }
 
-            const ts = Date.now();
-            const { iv, ciphertext } = await encryptMessage(text, guestUser, ts);
-            const payload = { user: guestUser, iv, ciphertext, ts };
+        wireAttach({
+            button: $('guestAttach'), input: $('guestFile'), textarea: $('messageInput'), dropZone: $('guest-screen'),
+            getCtx: () => ({
+                view: guestView, limitKey: 'chatMaxGuest',
+                ticket: async () => (await (await guestCall('guest_ticket', { auth: guestProof })).json()).ticket,
+                post: guestPost,
+            }),
+        });
 
+        $('guestBurnBtn').addEventListener('click', async () => {
+            if (!confirm('Burn this chat? Every message (and attachment) is permanently deleted from the server for everyone in the room.')) return;
+            const files = [...guestMsgs.values()].filter(m => m.body && m.body.file).map(m => m.body.file);
             try {
-                const res = await apiFetch(`${API}?room=${encodeURIComponent(guestRoom)}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                if (!res.ok) appendSystemMessage("Server rejected the message.", true);
-            } catch (e) {
-                appendSystemMessage("Failed to send message to server.", true);
-            }
-        }
-
-        function appendMessage(user, text, className) {
-            const box = $('guest-messages');
-            box.appendChild(popIn(bubble(user, text, className)));
-            scrollDown(box);
-        }
-
-        function appendSystemMessage(text, isError = false) {
-            const box = $('guest-messages');
-            const el = document.createElement('div');
-            el.style.alignSelf = 'center';
-            el.style.fontSize = '0.85rem';
-            el.style.color = isError ? 'var(--danger)' : '#888';
-            el.innerText = text;
-            el.className = 'pop';
-            box.appendChild(el);
-            scrollDown(box);
-        }
+                await guestCall('burn', { auth: guestProof });
+                pbDeleteMany(files);
+                guestView.clear(); guestMsgs.clear(); guestGone.clear();
+                guestView.note('Chat burned. All messages were deleted.');
+            } catch (e) { guestView.note(e.message || 'Could not burn the chat.', true); }
+        });
 
         // =====================================================================
         //  ACCOUNTS: keys, login, register
@@ -1001,7 +1609,7 @@
         }
 
         // =====================================================================
-        //  ACCOUNTS: friends + direct messages
+        //  ACCOUNTS: friends, direct messages, groups
         // =====================================================================
         let friends = new Map();   // id -> { id, username, public_key }
         let incoming = [];         // [{ id, username }]
@@ -1009,76 +1617,155 @@
         let blocked = [];
         let blockedIds = new Set();
         const peers = new Map();   // id -> user, for people not in the friends list
-        const keysCache = new Map(); // peer public key (b64) -> AES-GCM CryptoKey
-        const convs = new Map();   // peerId -> [{ id, mine, text, ts }]
-        const seenDm = new Set();
-        const readMarks = new Map(); // peerId -> last read message id
-        let lastDmId = 0;
-        let activeId = null;       // activeTarget: { type: 'dm', id }
+        const keysCache = new Map();     // peer public key (b64) -> DM AES-GCM key
+        const wrapKeysCache = new Map(); // peer public key (b64) -> group-key wrapping key
+        const convs = new Map();   // conversation key ('dm:<peerId>' | 'g:<groupId>') -> [message objects, oldest first]
+        const MSGS = new Map();    // message key ('dm:12' | 'g:5') -> message object
+        const groups = new Map();  // groupId -> { id, owner_id, epoch, name, name_ct, name_iv, members, needs_rotate, keys: Map(epoch -> {raw, key}) }
+        const readMarks = new Map(); // conversation key -> last read message id
+        const rotating = new Set();
+        let lastRev = 0;           // sync cursor: everything up to this server revision has been processed
+        let activeKey = null;      // open conversation
         let syncing = false, syncAgain = false;
         let syncTimer = null;
 
-        const conv = (id) => { if (!convs.has(id)) convs.set(id, []); return convs.get(id); };
+        const conv = (ck) => { if (!convs.has(ck)) convs.set(ck, []); return convs.get(ck); };
+        const isDm = (ck) => ck.startsWith('dm:');
 
         // --- Read markers (per device, remembered in localStorage) ---
-        const readKey = (id) => `strife:read:${currentUser.id}:${id}`;
-        function getRead(id) {
-            if (!readMarks.has(id)) {
+        const readKey = (ck) => `strife:read:${currentUser.id}:${isDm(ck) ? ck.slice(3) : ck}`;
+        function getRead(ck) {
+            if (!readMarks.has(ck)) {
                 let v = 0;
-                try { v = parseInt(localStorage.getItem(readKey(id)) || '0', 10) || 0; } catch (e) {}
-                readMarks.set(id, v);
+                try { v = parseInt(localStorage.getItem(readKey(ck)) || '0', 10) || 0; } catch (e) {}
+                readMarks.set(ck, v);
             }
-            return readMarks.get(id);
+            return readMarks.get(ck);
         }
-        function markRead(id) {
-            const list = conv(id);
+        function markRead(ck) {
+            const list = conv(ck);
             if (!list.length) return;
             const last = list[list.length - 1].id;
-            readMarks.set(id, last);
-            try { localStorage.setItem(readKey(id), String(last)); } catch (e) {}
+            readMarks.set(ck, last);
+            try { localStorage.setItem(readKey(ck), String(last)); } catch (e) {}
         }
-        function unreadCount(id) {
-            const mark = getRead(id);
-            return conv(id).filter(m => !m.mine && m.id > mark).length;
+        function unreadCount(ck) {
+            const mark = getRead(ck);
+            return conv(ck).filter(m => !m.mine && m.id > mark).length;
         }
 
-        // --- Pairwise DM key: ECDH(myPrivate, theirPublic) -> HKDF -> AES-GCM-256 ---
+        // --- Pairwise keys: ECDH(myPrivate, theirPublic) -> HKDF(info) -> AES-GCM-256 ---
         async function getPeer(id) {
+            if (id === currentUser.id) return currentUser;
             if (friends.has(id)) return friends.get(id);
             if (peers.has(id)) return peers.get(id);
             const r = await api('get_user_key', null, `&id=${encodeURIComponent(id)}`);
             peers.set(id, r.user);
             return r.user;
         }
-
-        async function dmKey(peerId) {
-            const peer = await getPeer(peerId);
-            if (keysCache.has(peer.public_key)) return keysCache.get(peer.public_key);
+        async function pairKey(pubB64, info, cache) {
+            if (cache.has(pubB64)) return cache.get(pubB64);
             const theirPub = await crypto.subtle.importKey(
-                "raw", b64ToBytes(peer.public_key), { name: "ECDH", namedCurve: "P-256" }, false, []
+                "raw", b64ToBytes(pubB64), { name: "ECDH", namedCurve: "P-256" }, false, []
             );
             const bits = await crypto.subtle.deriveBits({ name: "ECDH", public: theirPub }, myPrivateKey, 256);
             const hk = await crypto.subtle.importKey("raw", bits, "HKDF", false, ["deriveKey"]);
             const key = await crypto.subtle.deriveKey(
-                { name: "HKDF", hash: "SHA-256", salt: new Uint8Array(0), info: enc.encode('strife/dm/v1') },
+                { name: "HKDF", hash: "SHA-256", salt: new Uint8Array(0), info: enc.encode(info) },
                 hk, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]
             );
-            keysCache.set(peer.public_key, key);
+            cache.set(pubB64, key);
             return key;
         }
+        async function dmKey(peerId) {
+            const peer = await getPeer(peerId);
+            return pairKey(peer.public_key, 'strife/dm/v1', keysCache);
+        }
+        const pairWrapKey = (pubB64) => pairKey(pubB64, 'strife/group-wrap/v1', wrapKeysCache);
 
         // Bind sender + recipient + timestamp into the cipher so relabelling fails authentication.
         const dmAAD = (s, r, t) => enc.encode(JSON.stringify({ s, r, t, v: 1 }));
+        const gmAAD = (g, e, s, t) => enc.encode(JSON.stringify({ g, e, s, t, v: 1 }));
+        const wrapAAD = (g, e, to, by) => enc.encode(JSON.stringify({ g, e, to, by, v: 1 }));
+        const nameAAD = (g, e) => enc.encode(JSON.stringify({ g, e, n: 1, v: 1 }));
 
-        async function ingest(m) {
-            if (seenDm.has(m.id)) return null;
+        // --- Messages: decrypt, store, and tell the screen what changed ---
+        function insertSorted(list, m) {
+            let i = list.length;
+            while (i > 0 && list[i - 1].id > m.id) i--;
+            list.splice(i, 0, m);
+        }
+        function dropMsg(m) {
+            const list = conv(m.ck), i = list.indexOf(m);
+            if (i >= 0) list.splice(i, 1);
+            MSGS.delete(m.k);
+            return { type: 'del', ck: m.ck, msg: m };
+        }
+        function burnConv(ck, markerId) { // the chat was burned: everything older than the marker is gone
+            const list = conv(ck);
+            for (const m of list.filter(x => x.id < markerId)) { list.splice(list.indexOf(m), 1); MSGS.delete(m.k); }
+            return { type: 'burn', ck };
+        }
+        function clearConvLocal(ck) {
+            for (const m of conv(ck)) MSGS.delete(m.k);
+            convs.set(ck, []);
+        }
+        function dropConv(ck) {
+            clearConvLocal(ck);
+            convs.delete(ck); readMarks.delete(ck);
+            try { localStorage.removeItem(readKey(ck)); } catch (e) {}
+        }
+
+        const dmName = (peerId) => () => { const p = friends.get(peerId) || peers.get(peerId); return p ? p.username : 'Unknown'; };
+        const groupName = (gid, senderId) => () => {
+            const g = groups.get(gid);
+            const u = (g && g.members.find(x => x.id === senderId)) || peers.get(senderId) || friends.get(senderId);
+            return u ? u.username : 'Unknown';
+        };
+
+        function dmOps(m) {
+            return {
+                edit: async (text) => {
+                    const key = await dmKey(m.peerId);
+                    const iv = crypto.getRandomValues(new Uint8Array(12));
+                    const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: dmAAD(m.senderId, m.recipientId, m.ts) }, key, enc.encode(text));
+                    await api('edit_msg', { scope: 'dm', id: m.id, iv: bytesToB64(iv), ciphertext: bytesToB64(new Uint8Array(ct)) });
+                },
+                del: async () => {
+                    await api('delete_msg', { scope: 'dm', id: m.id });
+                    if (m.body && m.body.file) pbDelete(m.body.file);
+                    await sync();
+                },
+            };
+        }
+        function groupOps(m) {
+            return {
+                edit: async (text) => {
+                    const g = groups.get(m.gid), k = g && g.keys.get(m.epoch);
+                    if (!k) throw new Error('The key for this message is not available.');
+                    const iv = crypto.getRandomValues(new Uint8Array(12));
+                    const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: gmAAD(m.gid, m.epoch, m.senderId, m.ts) }, k.key, enc.encode(text));
+                    await api('edit_msg', { scope: 'group', id: m.id, iv: bytesToB64(iv), ciphertext: bytesToB64(new Uint8Array(ct)) });
+                },
+                del: async () => {
+                    await api('delete_msg', { scope: 'group', id: m.id });
+                    if (m.body && m.body.file) pbDelete(m.body.file);
+                    await sync();
+                },
+            };
+        }
+
+        async function ingestDm(m) {
             const mine = m.sender_id === currentUser.id;
             const peerId = mine ? m.recipient_id : m.sender_id;
+            const ck = 'dm:' + peerId;
             if (!mine && blockedIds.has(m.sender_id)) return null;
+            if (m.deleted === 2) return burnConv(ck, m.id);
+            const k = 'dm:' + m.id, known = MSGS.get(k);
+            if (m.deleted === 1) return known ? dropMsg(known) : null;
+            if (known && m.rev <= known.rev) return null;
 
             const key = await dmKey(peerId); // network failure here aborts this sync; it retries next tick
-            seenDm.add(m.id);
-
             let text = null;
             try {
                 const pt = await crypto.subtle.decrypt(
@@ -1087,10 +1774,173 @@
                 );
                 text = dec.decode(pt);
             } catch (e) { /* tampered or wrong key: shown as undecryptable */ }
+            const body = text === null ? null : decodeBody(text);
 
-            const msg = { id: m.id, mine, peerId, text, ts: m.ts };
-            conv(peerId).push(msg);
-            return msg;
+            if (known) { known.body = body; known.edited = !!m.edited; known.rev = m.rev; return { type: 'edit', ck, msg: known }; }
+            const msg = { k, id: m.id, ck, mine, peerId, senderId: m.sender_id, recipientId: m.recipient_id, body, ts: m.ts, edited: !!m.edited, rev: m.rev, view: mainView, senderName: dmName(peerId) };
+            if (mine) msg.ops = dmOps(msg);
+            insertSorted(conv(ck), msg);
+            MSGS.set(k, msg);
+            return { type: 'new', ck, msg };
+        }
+
+        async function decryptGroupMsg(g, m) {
+            const k = g.keys.get(m.epoch);
+            if (!k) return null;
+            try {
+                const pt = await crypto.subtle.decrypt(
+                    { name: "AES-GCM", iv: b64ToBytes(m.iv), additionalData: gmAAD(g.id, m.epoch, m.sender_id, m.ts) },
+                    k.key, b64ToBytes(m.ciphertext)
+                );
+                return dec.decode(pt);
+            } catch (e) { return null; }
+        }
+
+        async function ingestGm(m) {
+            const g = groups.get(m.group_id);
+            if (!g) return null;
+            const mine = m.sender_id === currentUser.id;
+            const ck = 'g:' + g.id;
+            if (!mine && blockedIds.has(m.sender_id)) return null;
+            if (m.deleted === 2) return burnConv(ck, m.id);
+            const k = 'g:' + m.id, known = MSGS.get(k);
+            if (m.deleted === 1) return known ? dropMsg(known) : null;
+            if (known && m.rev <= known.rev) return null;
+
+            if (!mine && !g.members.some(x => x.id === m.sender_id)) await getPeer(m.sender_id).catch(() => {}); // someone who has since left
+            const text = await decryptGroupMsg(g, m);
+            const body = text === null ? null : decodeBody(text);
+            const enc_ = { iv: m.iv, ciphertext: m.ciphertext };
+
+            if (known) { known.body = body; known.edited = !!m.edited; known.rev = m.rev; known.enc = enc_; return { type: 'edit', ck, msg: known }; }
+            const msg = { k, id: m.id, ck, gid: g.id, mine, epoch: m.epoch, senderId: m.sender_id, body, ts: m.ts, edited: !!m.edited, rev: m.rev, enc: enc_, view: mainView, senderName: groupName(g.id, m.sender_id) };
+            if (mine) msg.ops = groupOps(msg);
+            insertSorted(conv(ck), msg);
+            MSGS.set(k, msg);
+            return { type: 'new', ck, msg };
+        }
+
+        // Show a change in the open conversation (anything else just updates counts in the sidebar).
+        function applyChange(ch) {
+            if (!ch || ch.ck !== activeKey) return;
+            if (ch.type === 'new') {
+                mainView.add(ch.msg); scrollDown(mainView.box);
+                if (document.visibilityState === 'visible') markRead(activeKey);
+            } else if (ch.type === 'edit') mainView.update(ch.msg);
+            else if (ch.type === 'del') mainView.remove(ch.msg.k);
+            else if (ch.type === 'burn') {
+                mainView.clear();
+                mainView.note('This chat was burned. All messages were deleted.');
+            }
+        }
+
+        // --- Groups: keys, names, membership ---
+        // The group key is random. For every member it is encrypted with the key that member shares
+        // (ECDH) with whoever encrypted it, and only those encrypted copies are stored on the server.
+        async function wrapFor(raw, gid, epoch, pubB64, toId) {
+            const k = await pairWrapKey(pubB64);
+            const iv = rand(12);
+            const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: wrapAAD(gid, epoch, toId, currentUser.id) }, k, raw);
+            return { wrapped_key: bytesToB64(new Uint8Array(ct)), iv: bytesToB64(iv) };
+        }
+        async function encName(raw, gid, epoch, name) {
+            const iv = rand(12);
+            const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: nameAAD(gid, epoch) }, await aesKey(raw), enc.encode(name));
+            return { name_ct: bytesToB64(new Uint8Array(ct)), name_iv: bytesToB64(iv) };
+        }
+        function upsertGroup(s) {
+            let g = groups.get(s.id);
+            if (!g) { g = { id: s.id, name: null, nameFor: null, keys: new Map() }; groups.set(s.id, g); }
+            Object.assign(g, { owner_id: s.owner_id, epoch: s.epoch, name_ct: s.name_ct, name_iv: s.name_iv, members: s.members, needs_rotate: s.needs_rotate });
+        }
+        async function addKey(k) { // -> true when a new key became usable
+            const g = groups.get(k.group_id);
+            if (!g || g.keys.has(k.epoch)) return false;
+            try {
+                const by = await getPeer(k.wrapped_by);
+                const wk = await pairWrapKey(by.public_key);
+                const raw = new Uint8Array(await crypto.subtle.decrypt(
+                    { name: "AES-GCM", iv: b64ToBytes(k.iv), additionalData: wrapAAD(g.id, k.epoch, currentUser.id, k.wrapped_by) }, wk, b64ToBytes(k.wrapped_key)
+                ));
+                g.keys.set(k.epoch, { raw, key: await aesKey(raw) });
+                return true;
+            } catch (e) { return false; }
+        }
+        async function refreshName(g) {
+            const sig = g.epoch + ':' + g.name_ct;
+            if (g.nameFor === sig) return;
+            const k = g.keys.get(g.epoch);
+            if (!k) return;
+            try {
+                const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBytes(g.name_iv), additionalData: nameAAD(g.id, g.epoch) }, k.key, b64ToBytes(g.name_ct));
+                g.name = dec.decode(pt);
+            } catch (e) { g.name = null; }
+            g.nameFor = sig;
+        }
+        function forgetGroup(id) {
+            groups.delete(id);
+            dropConv('g:' + id);
+            if (activeKey === 'g:' + id) closeChat();
+        }
+        async function retryGroup(gid) { // keys arrived after some messages: try those messages again
+            const g = groups.get(gid);
+            if (!g) return;
+            for (const m of conv('g:' + gid)) {
+                if (m.body !== null || !m.enc) continue;
+                const text = await decryptGroupMsg(g, { epoch: m.epoch, iv: m.enc.iv, ciphertext: m.enc.ciphertext, sender_id: m.senderId, ts: m.ts });
+                if (text !== null) { m.body = decodeBody(text); applyChange({ type: 'edit', ck: m.ck, msg: m }); }
+            }
+        }
+        async function applyGroupData(r) {
+            for (const s of r.groups) upsertGroup(s);
+            const fresh = new Set();
+            for (const k of r.keys) if (await addKey(k)) fresh.add(k.group_id);
+            for (const g of groups.values()) await refreshName(g);
+            const ids = new Set(r.group_ids);
+            for (const id of [...groups.keys()]) if (!ids.has(id)) forgetGroup(id);
+            for (const gid of fresh) await retryGroup(gid);
+        }
+
+        // Somebody left: the owner's browser replaces the group key so the person who left can't read what comes next.
+        function maybeRotate() {
+            for (const g of groups.values()) {
+                if (!g.needs_rotate || g.owner_id !== currentUser.id || !g.keys.has(g.epoch) || rotating.has(g.id)) continue;
+                rotating.add(g.id);
+                rotateGroup(g).catch(() => {}).finally(() => rotating.delete(g.id));
+            }
+        }
+        async function rotateGroup(g, removeId = null) {
+            if (!g.keys.has(g.epoch)) throw new Error('You do not have the group key yet.');
+            const epoch = g.epoch + 1, raw = rand(32);
+            const keys = [];
+            for (const m of g.members) if (m.id !== removeId) keys.push({ user_id: m.id, ...(await wrapFor(raw, g.id, epoch, m.public_key, m.id)) });
+            const rotate = { epoch, ...(await encName(raw, g.id, epoch, g.name || 'Group')), keys };
+            if (removeId) await api('group_remove', { group_id: g.id, user_id: removeId, rotate });
+            else await api('group_rotate', { group_id: g.id, rotate });
+            await sync();
+        }
+        async function createGroup(name, memberIds) {
+            const gid = randHex(16), raw = rand(32);
+            const members = [];
+            for (const id of memberIds) members.push({ user_id: id, ...(await wrapFor(raw, gid, 1, friends.get(id).public_key, id)) });
+            const self = await wrapFor(raw, gid, 1, currentUser.public_key, currentUser.id);
+            await api('group_create', { group_id: gid, ...(await encName(raw, gid, 1, name)), members, self });
+            await sync();
+            return gid;
+        }
+        async function addToGroup(g, ids) {
+            const k = g.keys.get(g.epoch);
+            if (!k) throw new Error('You do not have the group key yet.');
+            const members = [];
+            for (const id of ids) members.push({ user_id: id, ...(await wrapFor(k.raw, g.id, g.epoch, friends.get(id).public_key, id)) });
+            await api('group_add', { group_id: g.id, epoch: g.epoch, members });
+            await sync();
+        }
+        async function renameGroup(g, name) {
+            const k = g.keys.get(g.epoch);
+            if (!k) throw new Error('You do not have the group key yet.');
+            await api('group_rename', { group_id: g.id, epoch: g.epoch, ...(await encName(k.raw, g.id, g.epoch, name)) });
+            await sync();
         }
 
         // --- Sync loop ---
@@ -1101,21 +1951,17 @@
             try {
                 do {
                     syncAgain = false;
-                    const r = await api('sync', null, `&since=${lastDmId}`);
+                    const r = await api('sync', null, `&since=${lastRev}`);
                     applySocial(r.social);
-                    for (const m of r.dms) {
-                        const msg = await ingest(m);
-                        if (msg && msg.peerId === activeId) {
-                            const box = $('app-messages');
-                            box.appendChild(popIn(dmBubble(msg)));
-                            scrollDown(box);
-                            if (document.visibilityState === 'visible') markRead(activeId);
-                        }
-                    }
-                    if (r.dms.length) lastDmId = r.dms[r.dms.length - 1].id;
-                    if (r.dms.length >= 200) syncAgain = true;
+                    await applyGroupData(r);
+                    for (const m of r.dms) applyChange(await ingestDm(m));
+                    for (const m of r.gms) applyChange(await ingestGm(m));
+                    lastRev = Math.max(lastRev, r.cursor);
+                    if (r.more) syncAgain = true;
                     renderSidebar();
+                    refreshHeader();
                 } while (syncAgain);
+                maybeRotate();
             } catch (e) {
                 if (e.status === 401) location.reload(); // session ended
             } finally {
@@ -1130,13 +1976,11 @@
             blocked = s.blocked;
             blockedIds = new Set(blocked.map(b => b.id));
             // Removing or blocking someone deletes the conversation server-side; drop our copy too.
-            for (const id of [...convs.keys()]) {
-                if (friends.has(id)) continue;
-                convs.delete(id);
-                readMarks.delete(id);
-                try { localStorage.removeItem(readKey(id)); } catch (e) {}
+            for (const ck of [...convs.keys()]) {
+                if (!isDm(ck) || friends.has(ck.slice(3))) continue;
+                dropConv(ck);
             }
-            if (activeId && !friends.has(activeId)) closeDm();
+            if (activeKey && isDm(activeKey) && !friends.has(activeKey.slice(3))) closeChat();
         }
 
         // --- Sidebar rendering ---
@@ -1158,31 +2002,41 @@
             return row;
         }
 
+        function chatRow(ck, avatarText, label) {
+            const el = document.createElement('div');
+            el.className = 'friend' + (ck === activeKey ? ' active' : '');
+            const av = document.createElement('div');
+            av.className = 'mini-avatar';
+            av.innerText = avatarText;
+            const name = document.createElement('div');
+            name.className = 'name';
+            name.innerText = label;
+            el.append(av, name);
+            const n = unreadCount(ck);
+            if (n > 0 && ck !== activeKey) {
+                const badge = document.createElement('div');
+                badge.className = 'badge';
+                badge.innerText = n > 99 ? '99+' : String(n);
+                el.appendChild(badge);
+            }
+            el.addEventListener('click', () => openChat(ck));
+            return el;
+        }
+
         function renderSidebar() {
+            // Groups
+            const gl = $('group-list');
+            gl.replaceChildren();
+            $('group-empty').hidden = groups.size > 0;
+            for (const g of [...groups.values()].sort((a, b) => (a.name || '').localeCompare(b.name || ''))) {
+                gl.appendChild(chatRow('g:' + g.id, '#', g.name || 'Group'));
+            }
+
             // Friends
             const list = $('friend-list');
             list.replaceChildren();
             $('friend-empty').hidden = friends.size > 0;
-            for (const f of friends.values()) {
-                const el = document.createElement('div');
-                el.className = 'friend' + (f.id === activeId ? ' active' : '');
-                const av = document.createElement('div');
-                av.className = 'mini-avatar';
-                av.innerText = f.username.charAt(0).toUpperCase();
-                const name = document.createElement('div');
-                name.className = 'name';
-                name.innerText = f.username;
-                el.append(av, name);
-                const n = unreadCount(f.id);
-                if (n > 0 && f.id !== activeId) {
-                    const badge = document.createElement('div');
-                    badge.className = 'badge';
-                    badge.innerText = n > 99 ? '99+' : String(n);
-                    el.appendChild(badge);
-                }
-                el.addEventListener('click', () => openDm(f.id));
-                list.appendChild(el);
-            }
+            for (const f of friends.values()) list.appendChild(chatRow('dm:' + f.id, f.username.charAt(0).toUpperCase(), f.username));
 
             // Requests (incoming + outgoing)
             const req = $('req-list');
@@ -1239,112 +2093,297 @@
         });
 
         // --- Conversation pane ---
-        function dmBubble(m) {
-            const peer = friends.get(m.peerId) || peers.get(m.peerId);
-            if (m.text === null) {
-                return bubble(m.mine ? null : (peer ? peer.username : 'Unknown'),
-                    '🔒 [Could not decrypt this message]', 'msg-other msg-error', m.ts);
+        function setActions(specs) {
+            const box = $('chat-actions');
+            box.replaceChildren();
+            for (const [label, fn] of specs) {
+                const b = document.createElement('button');
+                b.type = 'button'; b.className = 'outline-btn'; b.innerText = label;
+                b.addEventListener('click', fn);
+                box.appendChild(b);
             }
-            return m.mine
-                ? bubble(null, m.text, 'msg-self', m.ts)
-                : bubble(peer ? peer.username : 'Unknown', m.text, 'msg-other', m.ts);
+            box.hidden = specs.length === 0;
         }
 
-        function openDm(id) {
-            const f = friends.get(id);
-            if (!f) return;
-            activeId = id;
-            $('chat-title').innerText = f.username;
-            $('chat-sub').innerText = '';
-            fingerprint(f.public_key).then(fp => {
-                if (activeId === id) $('chat-sub').innerText = 'Safety number: ' + fp;
-            });
-            $('chat-actions').hidden = false;
+        // Title, subtitle and buttons of the open conversation (called when it opens and after every sync).
+        function refreshHeader() {
+            if (!activeKey) return;
+            if (isDm(activeKey)) {
+                const f = friends.get(activeKey.slice(3));
+                if (!f) return;
+                $('chat-title').innerText = f.username;
+                if ($('chat-actions').dataset.for !== activeKey) {
+                    $('chat-actions').dataset.for = activeKey;
+                    setActions([
+                        ['Burn chat', burnActive],
+                        ['Remove', async () => { if (confirm(`Remove ${f.username} from your friends?`)) await relAction('remove', { user_id: f.id }); }],
+                        ['Block', async () => { if (confirm(`Block ${f.username}? They won't be told, and their messages will be dropped.`)) await relAction('block', { user_id: f.id }); }],
+                    ]);
+                }
+            } else {
+                const g = groups.get(activeKey.slice(2));
+                if (!g) return;
+                $('chat-title').innerText = g.name || 'Group';
+                $('chat-sub').innerText = `${g.members.length} member${g.members.length === 1 ? '' : 's'}`;
+                const sig = activeKey + ':' + (g.owner_id === currentUser.id);
+                if ($('chat-actions').dataset.for !== sig) {
+                    $('chat-actions').dataset.for = sig;
+                    const specs = [['Members', () => openMembers(g.id)]];
+                    if (g.owner_id === currentUser.id) specs.push(['Burn chat', burnActive]);
+                    specs.push(['Leave', () => leaveGroup(g.id)]);
+                    setActions(specs);
+                }
+                if (!$('modal').hidden && modalGroup === g.id) renderMembers(g.id);
+            }
+        }
+
+        function openChat(ck) {
+            if (isDm(ck)) {
+                const f = friends.get(ck.slice(3));
+                if (!f) return;
+                $('chat-sub').innerText = '';
+                fingerprint(f.public_key).then(fp => { if (activeKey === ck) $('chat-sub').innerText = 'Safety number: ' + fp; });
+            } else if (!groups.has(ck.slice(2))) return;
+            activeKey = ck;
+            $('chat-actions').dataset.for = '';
+            refreshHeader();
             $('dm-input').hidden = false;
             $('app-shell').classList.add('chat-open');
 
             const box = $('app-messages');
             box.classList.remove('empty');
-            box.replaceChildren();
-            for (const m of conv(id)) box.appendChild(dmBubble(m));
+            mainView.clear();
+            for (const m of conv(ck)) mainView.add(m, false);
             scrollDown(box, false);
             box.classList.remove('swap'); void box.offsetWidth; box.classList.add('swap');
 
-            markRead(id);
+            markRead(ck);
             renderSidebar();
             $('dmText').focus();
         }
 
-        function closeDm() {
-            activeId = null;
+        function closeChat() {
+            activeKey = null;
             $('chat-title').innerText = 'Welcome';
             $('chat-sub').innerText = '';
-            $('chat-actions').hidden = true;
+            $('chat-actions').dataset.for = '';
+            setActions([]);
             $('dm-input').hidden = true;
             $('app-shell').classList.remove('chat-open');
             const box = $('app-messages');
             box.classList.add('empty');
             box.classList.remove('swap'); void box.offsetWidth; box.classList.add('swap');
-            box.replaceChildren();
-            box.innerText = 'Pick a friend on the left to start an encrypted conversation.';
+            mainView.clear();
+            box.innerText = 'Pick a friend or group on the left to start an encrypted conversation.';
             renderSidebar();
         }
 
-        async function sendDm() {
-            if (!activeId) return;
+        // --- Sending ---
+        async function postDm(peerId, plain) {
+            const ts = Date.now();
+            const key = await dmKey(peerId);
+            const iv = crypto.getRandomValues(new Uint8Array(12));
+            const ct = await crypto.subtle.encrypt(
+                { name: "AES-GCM", iv, additionalData: dmAAD(currentUser.id, peerId, ts) }, key, enc.encode(plain)
+            );
+            await api('send_dm', { recipient_id: peerId, iv: bytesToB64(iv), ciphertext: bytesToB64(new Uint8Array(ct)), ts });
+            await sync(); // our own message comes back through sync, in server order
+        }
+        async function postGroup(gid, plain, retried = false) {
+            const g = groups.get(gid);
+            if (!g) throw new Error('This group no longer exists.');
+            const k = g.keys.get(g.epoch);
+            if (!k) throw new Error('Still waiting for the group key. Try again in a moment.');
+            const ts = Date.now(), epoch = g.epoch;
+            const iv = crypto.getRandomValues(new Uint8Array(12));
+            const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: gmAAD(gid, epoch, currentUser.id, ts) }, k.key, enc.encode(plain));
+            try {
+                await api('send_group', { group_id: gid, epoch, iv: bytesToB64(iv), ciphertext: bytesToB64(new Uint8Array(ct)), ts });
+            } catch (e) {
+                if (e.status === 409 && !retried) { await sync(); return postGroup(gid, plain, true); } // the key changed while we were typing
+                throw e;
+            }
+            await sync();
+        }
+        const postTo = (ck, plain) => isDm(ck) ? postDm(ck.slice(3), plain) : postGroup(ck.slice(2), plain);
+
+        async function sendActive() {
+            if (!activeKey) return;
             const input = $('dmText');
             const text = input.value.trim();
             if (!text) return;
-            if (enc.encode(text).length > 8000) return alert('Message too long.');
-            const peerId = activeId;
+            if (enc.encode(text).length > MAX_TEXT_BYTES) return alert('Message too long.');
+            const ck = activeKey;
             input.value = ''; autoGrow(input);
-
             try {
-                const ts = Date.now();
-                const key = await dmKey(peerId);
-                const iv = crypto.getRandomValues(new Uint8Array(12));
-                const ct = await crypto.subtle.encrypt(
-                    { name: "AES-GCM", iv, additionalData: dmAAD(currentUser.id, peerId, ts) }, key, enc.encode(text)
-                );
-                await api('send_dm', {
-                    recipient_id: peerId,
-                    iv: bytesToB64(iv),
-                    ciphertext: bytesToB64(new Uint8Array(ct)),
-                    ts
-                });
-                await sync(); // our own message comes back through sync, in server order
+                await postTo(ck, text);
             } catch (e) {
-                input.value = text; autoGrow(input); // let them retry
-                const box = $('app-messages');
-                const el = document.createElement('div');
-                el.style.alignSelf = 'center';
-                el.style.fontSize = '0.85rem';
-                el.style.color = 'var(--danger)';
-                el.innerText = e.message || 'Failed to send.';
-                el.className = 'pop';
-                box.appendChild(el);
-                scrollDown(box);
+                if (activeKey === ck && !input.value) { input.value = text; autoGrow(input); } // let them retry
+                if (activeKey === ck) mainView.note(e.message || 'Failed to send.', true);
             }
         }
+        $('dmSend').addEventListener('click', sendActive);
+        wireComposer($('dmText'), sendActive);
+        $('backBtn').addEventListener('click', closeChat);
 
-        $('dmSend').addEventListener('click', sendDm);
-        wireComposer($('dmText'), sendDm);
-        $('backBtn').addEventListener('click', closeDm);
+        // Notes and progress bars go to the conversation the file was sent from, even if you switch away meanwhile.
+        function scopedView(ck) {
+            const detached = document.createElement('div');
+            return { get box() { return activeKey === ck ? mainView.box : detached; }, note(t, err) { if (activeKey === ck) mainView.note(t, err); } };
+        }
+        wireAttach({
+            button: $('dmAttach'), input: $('dmFile'), textarea: $('dmText'), dropZone: $('main-pane'),
+            getCtx: () => {
+                const ck = activeKey;
+                if (!ck) return null;
+                return { view: scopedView(ck), limitKey: 'chatMaxUser', ticket: async () => (await api('upload_ticket', {})).ticket, post: (p) => postTo(ck, p) };
+            },
+        });
 
-        $('removeBtn').addEventListener('click', async () => {
-            const f = friends.get(activeId);
-            if (!f || !confirm(`Remove ${f.username} from your friends?`)) return;
-            await relAction('remove', { user_id: f.id });
+        // --- Burn ---
+        async function burnActive() {
+            const ck = activeKey;
+            if (!ck) return;
+            const dm = isDm(ck);
+            const label = dm ? friends.get(ck.slice(3)).username : (groups.get(ck.slice(2)).name || 'this group');
+            if (!confirm(`Burn the chat with ${label}? Every message and attachment is permanently deleted from the server for everyone in this chat. This cannot be undone.`)) return;
+            const files = conv(ck).filter(m => m.body && m.body.file).map(m => m.body.file);
+            try {
+                await api('burn_chat', dm ? { scope: 'dm', user_id: ck.slice(3) } : { scope: 'group', group_id: ck.slice(2) });
+                pbDeleteMany(files);
+                clearConvLocal(ck);
+                if (activeKey === ck) { mainView.clear(); mainView.note('Chat burned. All messages were deleted.'); }
+                await sync();
+            } catch (e) { alert(e.message || 'Could not burn the chat.'); }
+        }
+
+        // --- Group dialogs ---
+        let modalGroup = null;
+        function openModal(title, nodes) {
+            $('modal-title').innerText = title;
+            $('modal-body').replaceChildren(...nodes);
+            $('modal').hidden = false;
+        }
+        function closeModal() { $('modal').hidden = true; modalGroup = null; $('modal-body').replaceChildren(); }
+        $('modalClose').addEventListener('click', closeModal);
+        $('modal').addEventListener('click', (e) => { if (e.target === $('modal')) closeModal(); });
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            if (!$('modal').hidden) closeModal();
+            else if (!$('lightbox').hidden) $('lightbox').hidden = true;
         });
-        $('blockBtn').addEventListener('click', async () => {
-            const f = friends.get(activeId);
-            if (!f || !confirm(`Block ${f.username}? They won't be told, and their messages will be dropped.`)) return;
-            await relAction('block', { user_id: f.id });
+        $('lightbox').addEventListener('click', () => { $('lightbox').hidden = true; });
+
+        function el(tag, cls, text) {
+            const e = document.createElement(tag);
+            if (cls) e.className = cls;
+            if (text !== undefined) e.innerText = text;
+            return e;
+        }
+        function friendChecklist(people) {
+            const box = el('div', 'checklist');
+            const boxes = [];
+            if (!people.length) box.appendChild(el('div', 'side-empty', 'No friends to pick from.'));
+            for (const p of people) {
+                const label = el('label', 'check-row');
+                const cb = document.createElement('input');
+                cb.type = 'checkbox'; cb.value = p.id;
+                boxes.push(cb);
+                label.append(cb, el('span', null, p.username));
+                box.appendChild(label);
+            }
+            return { node: box, selected: () => boxes.filter(b => b.checked).map(b => b.value) };
+        }
+
+        $('newGroupBtn').addEventListener('click', () => {
+            if (!friends.size) return alert('Add some friends first, then you can start a group with them.');
+            const nameIn = document.createElement('input');
+            nameIn.type = 'text'; nameIn.maxLength = 50; nameIn.placeholder = 'Group name (optional)';
+            const list = friendChecklist([...friends.values()]);
+            const err = el('div', 'error');
+            const go = el('button', null, 'Create group');
+            go.type = 'button';
+            go.addEventListener('click', async () => {
+                const ids = list.selected();
+                if (!ids.length) return err.innerText = 'Pick at least one friend.';
+                if (ids.length > 49) return err.innerText = 'A group can have at most 50 people.';
+                const name = nameIn.value.trim() || [...ids.map(id => friends.get(id).username)].join(', ').slice(0, 50);
+                go.disabled = true; err.innerText = '';
+                try {
+                    const gid = await createGroup(name, ids);
+                    closeModal();
+                    openChat('g:' + gid);
+                } catch (e) { err.innerText = e.message || 'Could not create the group.'; go.disabled = false; }
+            });
+            openModal('New group', [el('div', 'hint', 'Group messages are end-to-end encrypted. You can only add people who are your friends.'), nameIn, el('div', 'side-title', 'Add friends'), list.node, err, go]);
         });
+
+        function openMembers(gid) { modalGroup = gid; renderMembers(gid); }
+        function renderMembers(gid) {
+            const g = groups.get(gid);
+            if (!g) return closeModal();
+            modalGroup = gid;
+            const owner = g.owner_id === currentUser.id;
+            const nodes = [];
+            const err = el('div', 'error');
+
+            if (owner) {
+                const row = el('div', 'add-row');
+                const nameIn = document.createElement('input');
+                nameIn.type = 'text'; nameIn.maxLength = 50; nameIn.value = g.name || '';
+                const save = el('button', 'mini-btn', 'Rename'); save.type = 'button';
+                save.addEventListener('click', async () => {
+                    const name = nameIn.value.trim();
+                    if (!name) return;
+                    save.disabled = true;
+                    try { await renameGroup(g, name); } catch (e) { err.innerText = e.message; save.disabled = false; }
+                });
+                row.append(nameIn, save);
+                nodes.push(row);
+            }
+            nodes.push(el('div', 'side-title', `Members (${g.members.length})`));
+            for (const m of g.members) {
+                const row = el('div', 'row');
+                row.appendChild(el('div', 'name', m.username + (m.id === currentUser.id ? ' (you)' : '') + (m.id === g.owner_id ? ' · owner' : '')));
+                if (owner && m.id !== currentUser.id) {
+                    const kick = el('button', 'mini-btn ghost', 'Remove'); kick.type = 'button';
+                    kick.addEventListener('click', async () => {
+                        if (!confirm(`Remove ${m.username} from the group? The group key is replaced so they can't read new messages.`)) return;
+                        kick.disabled = true;
+                        try { await rotateGroup(g, m.id); } catch (e) { err.innerText = e.message; kick.disabled = false; }
+                    });
+                    row.appendChild(kick);
+                }
+                nodes.push(row);
+            }
+            const inGroup = new Set(g.members.map(m => m.id));
+            const addable = [...friends.values()].filter(f => !inGroup.has(f.id));
+            if (addable.length && g.members.length < 50) {
+                nodes.push(el('div', 'side-title', 'Add friends'));
+                const list = friendChecklist(addable);
+                const add = el('button', 'mini-btn', 'Add selected'); add.type = 'button';
+                add.addEventListener('click', async () => {
+                    const ids = list.selected();
+                    if (!ids.length) return;
+                    add.disabled = true; err.innerText = '';
+                    try { await addToGroup(g, ids); } catch (e) { err.innerText = e.message; add.disabled = false; }
+                });
+                nodes.push(list.node, add);
+            }
+            nodes.push(el('div', 'hint', 'New members see messages from the moment they join. Removing someone or someone leaving changes the group key.'), err);
+            openModal(g.name || 'Group', nodes);
+        }
+
+        async function leaveGroup(gid) {
+            const g = groups.get(gid);
+            if (!g || !confirm(`Leave ${g.name || 'this group'}? ${g.owner_id === currentUser.id ? 'Someone else will become the owner.' : ''}`)) return;
+            try { await api('group_leave', { group_id: gid }); await sync(); }
+            catch (e) { alert(e.message || 'Could not leave the group.'); }
+        }
 
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'visible' && currentUser) {
-                if (activeId) { markRead(activeId); renderSidebar(); }
+                if (activeKey) { markRead(activeKey); renderSidebar(); }
                 sync();
             }
         });
