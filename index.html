@@ -289,9 +289,25 @@
         .upl-bar { height: 6px; border-radius: 3px; background: rgba(0,0,0,0.3); margin: 0.5rem 0 0.4rem; overflow: hidden; }
         .upl-bar > div { height: 100%; width: 0; background: #fff; transition: width 0.2s ease; }
         .upl-row { display: flex; align-items: center; justify-content: space-between; font-size: 0.75rem; }
-        .attach-btn { width: auto !important; padding: 0.8rem 0.9rem !important; background: #2a2a2a !important; font-weight: normal !important; font-size: 1.05rem; line-height: 1; }
-        .attach-btn:hover { background: #363636 !important; }
+        .input-area .attach-btn { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 46px; height: 46px; padding: 0; border-radius: 50%; background: #2a2a2a; border: 1px solid #333; color: #a9a9b3; }
+        .input-area .attach-btn:hover { background: #333; color: var(--accent); border-color: var(--accent); }
+        .attach-btn svg { display: block; }
         .drop-over { outline: 2px dashed var(--accent); outline-offset: -6px; }
+
+        /* --- Pop-up dialogs (replace alert / confirm) --- */
+        #dlg { position: fixed; inset: 0; z-index: 1100; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(10,10,14,0.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: fadeIn 0.18s ease both; }
+        #dlg[hidden] { display: none; }
+        .dlg-card { width: 100%; max-width: 380px; padding: 1.6rem 1.5rem 1.3rem; display: flex; flex-direction: column; gap: 0.7rem; background: linear-gradient(180deg, #232228, #1b1b1f); border: 1px solid rgba(255,255,255,0.07); border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,0.6); animation: fadeUp 0.28s cubic-bezier(.2,.8,.2,1) both; }
+        .dlg-icon { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; font-weight: bold; background: rgba(187,134,252,0.14); color: var(--accent); }
+        .dlg-card.danger .dlg-icon { background: rgba(207,102,121,0.16); color: var(--danger); }
+        .dlg-title { font-size: 1.15rem; font-weight: bold; color: var(--text-main); }
+        .dlg-msg { font-size: 0.95rem; line-height: 1.45; color: var(--text-muted); overflow-wrap: anywhere; white-space: pre-line; }
+        .dlg-btns { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 0.6rem; }
+        .dlg-btns button { width: auto; min-width: 88px; padding: 0.65rem 1.1rem; }
+        .dlg-btns .dlg-cancel { background: transparent; border: 1px solid #3a3a3a; color: var(--text-main); }
+        .dlg-btns .dlg-cancel:hover { background: #2c2c32; }
+        .dlg-card.danger .dlg-ok { background: var(--danger); }
+        .dlg-card.danger .dlg-ok:hover { background: #b9566a; }
 
         /* --- Header buttons, groups, dialogs --- */
         .hdr-btns { display: flex; gap: 0.5rem; flex-shrink: 0; }
@@ -415,7 +431,7 @@
         </div>
         <div class="chat-messages" id="guest-messages"></div>
         <div class="input-area">
-            <button id="guestAttach" class="attach-btn" type="button" title="Attach a file or image" aria-label="Attach a file">📎</button>
+            <button id="guestAttach" class="attach-btn" type="button" title="Attach a file or image" aria-label="Attach a file"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
             <input type="file" id="guestFile" multiple hidden>
             <textarea id="messageInput" rows="1" maxlength="4000" placeholder="Type an encrypted message..." title="Enter to send, Shift+Enter for a new line" autocomplete="off" enterkeyhint="send"></textarea>
             <button id="sendBtn">Send</button>
@@ -480,7 +496,7 @@
             </div>
             <div class="chat-messages empty" id="app-messages">Pick a friend or group on the left to start an encrypted conversation.</div>
             <div class="input-area" id="dm-input" hidden>
-                <button id="dmAttach" class="attach-btn" type="button" title="Attach a file or image" aria-label="Attach a file">📎</button>
+                <button id="dmAttach" class="attach-btn" type="button" title="Attach a file or image" aria-label="Attach a file"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
                 <input type="file" id="dmFile" multiple hidden>
                 <textarea id="dmText" rows="1" maxlength="4000" placeholder="Type an encrypted message..." title="Enter to send, Shift+Enter for a new line" autocomplete="off" enterkeyhint="send"></textarea>
                 <button id="dmSend">Send</button>
@@ -496,6 +512,14 @@
         </div>
     </div>
     <div id="lightbox" hidden><img id="lightbox-img" alt=""></div>
+    <div id="dlg" hidden role="alertdialog" aria-modal="true" aria-labelledby="dlg-title" aria-describedby="dlg-msg">
+        <div class="dlg-card" id="dlg-card">
+            <div class="dlg-icon" id="dlg-icon">!</div>
+            <div class="dlg-title" id="dlg-title"></div>
+            <div class="dlg-msg" id="dlg-msg"></div>
+            <div class="dlg-btns"><button type="button" class="dlg-cancel" id="dlg-cancel">Cancel</button><button type="button" class="dlg-ok" id="dlg-ok">OK</button></div>
+        </div>
+    </div>
 
     <script>
         // --- Config ---
@@ -515,6 +539,47 @@
         const rand = (n) => crypto.getRandomValues(new Uint8Array(n));
         const randHex = (n) => Array.from(rand(n), b => b.toString(16).padStart(2, '0')).join('');
         const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+        // --- Pop-up dialogs: nicer replacements for alert() and confirm() ---
+        // uiConfirm(text, { title, ok, cancel, danger }) -> Promise<boolean>;  uiAlert(text, title) -> Promise<void>
+        let dlgOpen = Promise.resolve();
+        function showDialog({ title, message, ok = 'OK', cancel = null, danger = false, icon }) {
+            const run = () => new Promise((resolve) => {
+                const box = $('dlg'), card = $('dlg-card'), okB = $('dlg-ok'), noB = $('dlg-cancel');
+                const prevFocus = document.activeElement;
+                card.classList.toggle('danger', danger);
+                $('dlg-icon').innerText = icon || (cancel ? '?' : '!');
+                $('dlg-title').innerText = title;
+                $('dlg-msg').innerText = message;
+                okB.innerText = ok; noB.innerText = cancel || ''; noB.style.display = cancel ? '' : 'none';
+                box.hidden = false;
+                const done = (v) => {
+                    box.hidden = true;
+                    document.removeEventListener('keydown', onKey, true);
+                    okB.onclick = noB.onclick = box.onclick = null;
+                    if (prevFocus && prevFocus.focus) { try { prevFocus.focus(); } catch (e) {} }
+                    resolve(v);
+                };
+                const onKey = (e) => {
+                    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(false); }
+                    else if (e.key === 'Tab') { // keep focus inside the dialog
+                        const items = cancel ? [noB, okB] : [okB];
+                        const i = items.indexOf(document.activeElement);
+                        e.preventDefault();
+                        items[(i + (e.shiftKey ? items.length - 1 : 1)) % items.length].focus();
+                    }
+                };
+                document.addEventListener('keydown', onKey, true);
+                okB.onclick = () => done(true);
+                noB.onclick = () => done(false);
+                box.onclick = (e) => { if (e.target === box && cancel) done(false); };
+                (danger && cancel ? noB : okB).focus();
+            });
+            dlgOpen = dlgOpen.then(run, run); // one at a time
+            return dlgOpen;
+        }
+        const uiAlert = (message, title = 'Something went wrong') => showDialog({ title, message: String(message), icon: '!' }).then(() => {});
+        const uiConfirm = (message, { title = 'Are you sure?', ok = 'Confirm', cancel = 'Cancel', danger = false } = {}) => showDialog({ title, message, ok, cancel, danger });
 
         // --- Byte helpers ---
         function b64ToBytes(b64) {
@@ -885,8 +950,8 @@
                 if (m.body && m.body.text !== undefined && m.ops.edit) bar.appendChild(actionBtn('Edit', () => startEdit(el, m)));
                 if (m.ops.del) bar.appendChild(actionBtn('Delete', async () => {
                     const what = m.body && m.body.file ? 'this file' : 'this message';
-                    if (!confirm(`Delete ${what} for everyone in the chat?`)) return;
-                    try { await m.ops.del(); } catch (e) { alert(e.message || 'Could not delete.'); }
+                    if (!await uiConfirm(`Delete ${what} for everyone in the chat?`, { title: 'Delete ' + what, ok: 'Delete', danger: true })) return;
+                    try { await m.ops.del(); } catch (e) { uiAlert(e.message || 'Could not delete.', 'Could not delete'); }
                 }));
                 el.appendChild(bar);
             }
@@ -915,8 +980,8 @@
             const done = () => m.view.update(m);
             const doSave = async () => {
                 const text = ta.value.trim();
-                if (!text) return alert('A message can\'t be empty. Use Delete to remove it.');
-                if (enc.encode(text).length > MAX_TEXT_BYTES) return alert('Message too long.');
+                if (!text) return uiAlert('A message can\'t be empty. Use Delete to remove it.', 'Empty message');
+                if (enc.encode(text).length > MAX_TEXT_BYTES) return uiAlert('That message is too long.', 'Message too long');
                 if (text === m.body.text) return done();
                 save.disabled = cancel.disabled = ta.disabled = true;
                 try {
@@ -925,7 +990,7 @@
                     done();
                 } catch (e) {
                     save.disabled = cancel.disabled = ta.disabled = false;
-                    alert(e.message || 'Could not edit the message.');
+                    uiAlert(e.message || 'Could not edit the message.', 'Could not edit');
                 }
             };
             save.addEventListener('click', doSave);
@@ -1313,7 +1378,7 @@
             const input = $('messageInput');
             const text = input.value.trim();
             if (!text) return;
-            if (enc.encode(text).length > MAX_TEXT_BYTES) return alert("Message too long.");
+            if (enc.encode(text).length > MAX_TEXT_BYTES) return uiAlert("That message is too long.", "Message too long");
             input.value = ''; autoGrow(input);
             await guestPost(text);
         }
@@ -1328,7 +1393,7 @@
         });
 
         $('guestBurnBtn').addEventListener('click', async () => {
-            if (!confirm('Burn this chat? Every message (and attachment) is permanently deleted from the server for everyone in the room.')) return;
+            if (!await uiConfirm('Every message and attachment is permanently deleted from the server for everyone in the room. This cannot be undone.', { title: 'Burn this chat?', ok: 'Burn chat', danger: true })) return;
             const files = [...guestMsgs.values()].filter(m => m.body && m.body.file).map(m => m.body.file);
             try {
                 await guestCall('burn', { auth: guestProof });
@@ -1597,7 +1662,7 @@
                 forget.innerText = 'Forget';
                 forget.title = "Remove this account's key from this device";
                 forget.addEventListener('click', async () => {
-                    if (!confirm(`Remove ${a.username} from this device? You can restore it by logging in with the password.`)) return;
+                    if (!await uiConfirm('You can restore it later by logging in with the password.', { title: `Remove ${a.username} from this device?`, ok: 'Remove', danger: true })) return;
                     await idbDelete(a.userId);
                     await renderLocalAccounts();
                 });
@@ -2068,7 +2133,7 @@
             try {
                 await api('relationship', { action, ...payload });
             } catch (e) {
-                alert(e.message);
+                uiAlert(e.message);
             }
             await sync();
         }
@@ -2116,8 +2181,8 @@
                     $('chat-actions').dataset.for = activeKey;
                     setActions([
                         ['Burn chat', burnActive],
-                        ['Remove', async () => { if (confirm(`Remove ${f.username} from your friends?`)) await relAction('remove', { user_id: f.id }); }],
-                        ['Block', async () => { if (confirm(`Block ${f.username}? They won't be told, and their messages will be dropped.`)) await relAction('block', { user_id: f.id }); }],
+                        ['Remove', async () => { if (await uiConfirm('Your conversation with them will be deleted for both of you.', { title: `Remove ${f.username}?`, ok: 'Remove', danger: true })) await relAction('remove', { user_id: f.id }); }],
+                        ['Block', async () => { if (await uiConfirm(`They won't be told, and their messages will be dropped.`, { title: `Block ${f.username}?`, ok: 'Block', danger: true })) await relAction('block', { user_id: f.id }); }],
                     ]);
                 }
             } else {
@@ -2212,7 +2277,7 @@
             const input = $('dmText');
             const text = input.value.trim();
             if (!text) return;
-            if (enc.encode(text).length > MAX_TEXT_BYTES) return alert('Message too long.');
+            if (enc.encode(text).length > MAX_TEXT_BYTES) return uiAlert('That message is too long.', 'Message too long');
             const ck = activeKey;
             input.value = ''; autoGrow(input);
             try {
@@ -2246,7 +2311,7 @@
             if (!ck) return;
             const dm = isDm(ck);
             const label = dm ? friends.get(ck.slice(3)).username : (groups.get(ck.slice(2)).name || 'this group');
-            if (!confirm(`Burn the chat with ${label}? Every message and attachment is permanently deleted from the server for everyone in this chat. This cannot be undone.`)) return;
+            if (!await uiConfirm('Every message and attachment is permanently deleted from the server for everyone in this chat. This cannot be undone.', { title: `Burn the chat with ${label}?`, ok: 'Burn chat', danger: true })) return;
             const files = conv(ck).filter(m => m.body && m.body.file).map(m => m.body.file);
             try {
                 await api('burn_chat', dm ? { scope: 'dm', user_id: ck.slice(3) } : { scope: 'group', group_id: ck.slice(2) });
@@ -2254,7 +2319,7 @@
                 clearConvLocal(ck);
                 if (activeKey === ck) { mainView.clear(); mainView.note('Chat burned. All messages were deleted.'); }
                 await sync();
-            } catch (e) { alert(e.message || 'Could not burn the chat.'); }
+            } catch (e) { uiAlert(e.message || 'Could not burn the chat.', 'Could not burn chat'); }
         }
 
         // --- Group dialogs ---
@@ -2296,7 +2361,7 @@
         }
 
         $('newGroupBtn').addEventListener('click', () => {
-            if (!friends.size) return alert('Add some friends first, then you can start a group with them.');
+            if (!friends.size) return uiAlert('Add some friends first, then you can start a group with them.', 'No friends yet');
             const nameIn = document.createElement('input');
             nameIn.type = 'text'; nameIn.maxLength = 50; nameIn.placeholder = 'Group name (optional)';
             const list = friendChecklist([...friends.values()]);
@@ -2348,7 +2413,7 @@
                 if (owner && m.id !== currentUser.id) {
                     const kick = el('button', 'mini-btn ghost', 'Remove'); kick.type = 'button';
                     kick.addEventListener('click', async () => {
-                        if (!confirm(`Remove ${m.username} from the group? The group key is replaced so they can't read new messages.`)) return;
+                        if (!await uiConfirm("The group key is replaced so they can't read new messages.", { title: `Remove ${m.username} from the group?`, ok: 'Remove', danger: true })) return;
                         kick.disabled = true;
                         try { await rotateGroup(g, m.id); } catch (e) { err.innerText = e.message; kick.disabled = false; }
                     });
@@ -2376,9 +2441,9 @@
 
         async function leaveGroup(gid) {
             const g = groups.get(gid);
-            if (!g || !confirm(`Leave ${g.name || 'this group'}? ${g.owner_id === currentUser.id ? 'Someone else will become the owner.' : ''}`)) return;
+            if (!g || !await uiConfirm(g.owner_id === currentUser.id ? 'Someone else will become the owner.' : 'You will stop receiving its messages.', { title: `Leave ${g.name || 'this group'}?`, ok: 'Leave', danger: true })) return;
             try { await api('group_leave', { group_id: gid }); await sync(); }
-            catch (e) { alert(e.message || 'Could not leave the group.'); }
+            catch (e) { uiAlert(e.message || 'Could not leave the group.', 'Could not leave'); }
         }
 
         document.addEventListener('visibilitychange', () => {
