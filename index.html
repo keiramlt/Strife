@@ -183,7 +183,7 @@
         /* --- Account app (full page) --- */
         #app-shell { display: none; flex: 1; min-width: 0; background-color: var(--panel-bg); }
         #sidebar { width: 300px; flex-shrink: 0; border-right: 1px solid #333; background: var(--side-bg); display: flex; flex-direction: column; }
-        #user-header { padding: 1rem; border-bottom: 1px solid #333; display: flex; align-items: center; gap: 0.8rem; }
+        #user-header { padding: 1rem 0.8rem; border-bottom: 1px solid #333; display: flex; align-items: center; gap: 0.6rem; }
         #avatar {
             width: 40px; height: 40px; border-radius: 50%; background: var(--accent);
             display: flex; align-items: center; justify-content: center; font-weight: bold; flex-shrink: 0;
@@ -192,7 +192,7 @@
         #user-name { font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         #user-fp { font-size: 0.65rem; color: var(--text-muted); font-family: monospace; }
         #logoutBtn:hover { background: rgba(207,102,121,0.15); }
-        #logoutBtn { width: auto; padding: 0.4rem 0.8rem; font-size: 0.8rem; background: transparent; border: 1px solid var(--danger); color: var(--danger); }
+        #logoutBtn { width: auto; padding: 0.4rem 0.6rem; font-size: 0.8rem; background: transparent; border: 1px solid var(--danger); color: var(--danger); }
         #sidebar-body { flex: 1; padding: 0.5rem 0; overflow-y: auto; }
 
         .side-section { padding: 0.8rem 1rem; }
@@ -339,9 +339,10 @@
         .remember input { width: 1rem; height: 1rem; accent-color: var(--accent); flex-shrink: 0; }
         .link-btn { width: auto; display: block; margin: 0.6rem auto 0; padding: 0.3rem 0.5rem; background: transparent; color: var(--text-muted); font-size: 0.85rem; text-decoration: underline; }
         .link-btn:hover { background: transparent; color: var(--text-main); }
-        #settingsBtn { width: auto; padding: 0.4rem 0.8rem; font-size: 0.8rem; background: transparent; border: 1px solid #444; color: var(--text-muted); }
+        #settingsBtn { width: auto; padding: 0.3rem 0.55rem; font-size: 1rem; line-height: 1; background: transparent; border: 1px solid #444; color: var(--text-muted); }
         #settingsBtn:hover { background: #2a2a2a; }
-        #user-fp { overflow-wrap: anywhere; }
+        #user-fp { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        #user-header > button { flex-shrink: 0; }
         #modal-body .set-input { width: 100%; padding: 0.7rem; border-radius: 6px; border: 1px solid #333; background: #2a2a2a; color: white; font-size: 1rem; outline: none; }
         #modal-body .set-input:focus { border-color: var(--accent); }
         .set-sec { display: flex; flex-direction: column; gap: 0.6rem; padding-bottom: 1rem; border-bottom: 1px solid #333; }
@@ -499,7 +500,7 @@
                     <div id="user-name"></div>
                     <div id="user-fp"></div>
                 </div>
-                <button id="settingsBtn" type="button">Settings</button>
+                <button id="settingsBtn" type="button" title="Settings" aria-label="Settings">⚙</button>
                 <button id="logoutBtn">Log out</button>
             </div>
             <div id="sidebar-body">
@@ -2944,7 +2945,7 @@
             $('gate').style.display = 'none';
             $('app-shell').style.display = 'flex';
             document.documentElement.classList.remove('booting');
-            fingerprint(user.public_key).then((fp) => { $('user-fp').innerText = fp; });
+            fingerprint(user.public_key).then((fp) => { $('user-fp').innerText = fp.slice(0, 14) + ' …'; $('user-fp').title = 'Your safety number: ' + fp; });
             await sync();
             syncTimer = setInterval(sync, SYNC_MS);
         }
