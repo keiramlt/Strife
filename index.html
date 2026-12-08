@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- GitHub Pages can't send headers, so the content security policy goes here. If the API address (kei.mt) changes, change connect-src too. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src https://kei.mt; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'">
     <title>Strife</title>
     <style>
         :root {
@@ -330,6 +332,28 @@
         .check-row input { width: 1.05rem; height: 1.05rem; accent-color: var(--accent); }
         #lightbox { position: fixed; inset: 0; z-index: 950; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(0,0,0,0.88); cursor: zoom-out; animation: fadeIn 0.2s ease both; }
         #lightbox img { max-width: 100%; max-height: 100%; border-radius: 6px; }
+
+        /* Don't remember me, forgot password, settings, recovery key */
+        #recover-form { animation: paneIn 0.3s ease both; }
+        .remember { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem; cursor: pointer; }
+        .remember input { width: 1rem; height: 1rem; accent-color: var(--accent); flex-shrink: 0; }
+        .link-btn { width: auto; display: block; margin: 0.6rem auto 0; padding: 0.3rem 0.5rem; background: transparent; color: var(--text-muted); font-size: 0.85rem; text-decoration: underline; }
+        .link-btn:hover { background: transparent; color: var(--text-main); }
+        #settingsBtn { width: auto; padding: 0.4rem 0.8rem; font-size: 0.8rem; background: transparent; border: 1px solid #444; color: var(--text-muted); }
+        #settingsBtn:hover { background: #2a2a2a; }
+        #user-fp { overflow-wrap: anywhere; }
+        #modal-body .set-input { width: 100%; padding: 0.7rem; border-radius: 6px; border: 1px solid #333; background: #2a2a2a; color: white; font-size: 1rem; outline: none; }
+        #modal-body .set-input:focus { border-color: var(--accent); }
+        .set-sec { display: flex; flex-direction: column; gap: 0.6rem; padding-bottom: 1rem; border-bottom: 1px solid #333; }
+        .set-sec:last-child { border-bottom: none; padding-bottom: 0; }
+        .set-sec h4 { font-size: 0.95rem; }
+        .set-sec.danger h4 { color: var(--danger); }
+        #modal-body .set-ok { color: var(--ok); font-size: 0.9rem; }
+        .rk-box { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.95rem; line-height: 1.7; padding: 0.8rem; border-radius: 8px; background: rgba(240,160,32,0.12); color: var(--warn); word-break: break-word; user-select: all; }
+        .btn-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        .btn-row button { width: auto; }
+        .danger-btn { background: var(--danger); }
+        .danger-btn:hover { background: #b04a5c; }
     </style>
     <script>
         // If this device was signed in last time, hide the start screen until the session check finishes.
@@ -405,13 +429,40 @@
                             <input type="password" id="password2" autocomplete="new-password">
                         </div>
                         <div class="notice" id="register-notice" style="display:none;">
-                            Your password also protects your encryption key. The server cannot reset or recover it:
-                            if you forget it, your messages are permanently lost.
+                            Your password also protects your encryption key, and the server cannot reset it. After you register
+                            you get a recovery key: save it, it is the only way back in if you forget your password.
                         </div>
+                        <label class="remember"><input type="checkbox" id="noRemember"> <span>Don't remember me on this device (for shared or public computers)</span></label>
                         <div class="error" id="auth-error"></div>
                         <button type="submit" id="authBtn">Log in</button>
+                        <button type="button" class="link-btn" id="forgotBtn">Forgot password?</button>
                     </form>
                 </div>
+
+                <!-- Forgot password: the recovery key sets a new one -->
+                <form id="recover-form" style="display:none;">
+                    <p class="hint">Use the recovery key you saved to set a new password. Your friends, groups and messages are kept.</p>
+                    <div class="input-group">
+                        <label for="recUser">Username</label>
+                        <input type="text" id="recUser" maxlength="32" autocomplete="username">
+                    </div>
+                    <div class="input-group">
+                        <label for="recKey">Recovery key</label>
+                        <input type="text" id="recKey" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-...">
+                    </div>
+                    <div class="input-group">
+                        <label for="recPass">New password</label>
+                        <input type="password" id="recPass" autocomplete="new-password">
+                    </div>
+                    <div class="input-group">
+                        <label for="recPass2">Confirm new password</label>
+                        <input type="password" id="recPass2" autocomplete="new-password">
+                    </div>
+                    <label class="remember"><input type="checkbox" id="recNoRemember"> <span>Don't remember me on this device</span></label>
+                    <div class="error" id="rec-error"></div>
+                    <button type="submit" id="recBtn">Set new password</button>
+                    <button type="button" class="link-btn" id="recBack">Back to log in</button>
+                </form>
             </div><!-- /card-main -->
 
             <div id="local-accounts" style="display:none;">
@@ -448,6 +499,7 @@
                     <div id="user-name"></div>
                     <div id="user-fp"></div>
                 </div>
+                <button id="settingsBtn" type="button">Settings</button>
                 <button id="logoutBtn">Log out</button>
             </div>
             <div id="sidebar-body">
@@ -658,9 +710,13 @@
         // =====================================================================
         const RE_FILE_ID = /^[a-f0-9]{32}$/;
         const RE_FILE_KEY = /^[A-Za-z0-9_-]{43}$/;
+        const RE_UID = /^[a-f0-9]{32}$/;
         function encodeFileBody(f) {
-            return JSON.stringify({ strife: 1, file: { id: f.id, key: f.key, dt: f.dt, name: f.name, type: f.type, size: f.size, x: f.x } });
+            return JSON.stringify({ strife: 1, file: { id: f.id, key: f.key, dt: f.dt, dw: f.dw, name: f.name, type: f.type, size: f.size, x: f.x } });
         }
+        // dw: in groups the delete token is locked for the sender and the owner instead of sent readable (see lockToken)
+        const validDw = (dw) => dw === undefined || (Array.isArray(dw) && dw.length >= 1 && dw.length <= 2 && dw.every((w) => w && typeof w === 'object'
+            && RE_UID.test(w.t) && typeof w.i === 'string' && w.i.length === 16 && typeof w.c === 'string' && w.c.length <= 200));
         // -> { text } | { file } . Anything that is not a well-formed attachment note is just text.
         function decodeBody(s) {
             if (s.charCodeAt(0) === 123 && s.startsWith('{"strife":1')) {
@@ -668,8 +724,8 @@
                     const f = JSON.parse(s).file;
                     if (f && RE_FILE_ID.test(f.id) && RE_FILE_KEY.test(f.key) && typeof f.name === 'string' && f.name.length <= 255
                         && typeof f.type === 'string' && f.type.length <= 100 && Number.isSafeInteger(f.size) && f.size >= 0
-                        && (f.dt === undefined || RE_FILE_KEY.test(f.dt)) && (f.x === undefined || Number.isSafeInteger(f.x))) {
-                        return { file: { id: f.id, key: f.key, dt: f.dt, name: f.name, type: f.type, size: f.size, x: f.x } };
+                        && (f.dt === undefined || RE_FILE_KEY.test(f.dt)) && (f.x === undefined || Number.isSafeInteger(f.x)) && validDw(f.dw)) {
+                        return { file: { id: f.id, key: f.key, dt: f.dt, dw: f.dw, name: f.name, type: f.type, size: f.size, x: f.x } };
                     }
                 } catch (e) { /* not an attachment */ }
             }
@@ -703,6 +759,15 @@
             const raw = unb64u(str);
             return JSON.parse(dec.decode(await subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, key, raw.slice(12))));
         }
+        // The file server says how a file is laid out. It can't fake the contents (every part is authenticated), but silly
+        // numbers could make the browser try to reserve huge amounts of memory and crash the tab, so check they add up.
+        // info = the encrypted file details, which only the uploader could have written.
+        function checkLayout(meta, info) {
+            const { size, chunks, chunkSize } = meta || {};
+            const ok = Number.isSafeInteger(size) && size >= 0 && Number.isSafeInteger(chunkSize) && chunkSize >= 1024 && chunkSize <= 256 * 1024 * 1024
+                && chunks === Math.max(1, Math.ceil(size / chunkSize)) && (!info || info.size === undefined || info.size === size);
+            if (!ok) throw new Error('The file server sent details that do not match this file.');
+        }
 
         // Plain fetch to PetaBox. No cookies are sent: Strife is not logged in there, the signed ticket is the permission.
         async function pb(action, { body, query = '', headers = {}, signal } = {}) {
@@ -722,13 +787,15 @@
         const pbConfig = () => (pbCfgPromise ||= pb('config').catch((e) => { pbCfgPromise = null; throw e; }));
 
         // Best effort: the uploader's delete token removes the file from PetaBox right away.
-        function pbDelete(f) {
-            if (!f || !f.dt) return Promise.resolve();
-            return pb('upload_delete', { body: {}, query: `&id=${f.id}`, headers: { 'X-Upload-Token': f.dt } }).catch(() => {});
+        // senderId: who posted it (needed to unlock a group attachment's token, see fileToken).
+        async function pbDelete(f, senderId) {
+            const dt = f ? await fileToken(f, senderId).catch(() => null) : null;
+            if (!dt) return;
+            return pb('upload_delete', { body: {}, query: `&id=${f.id}`, headers: { 'X-Upload-Token': dt } }).catch(() => {});
         }
-        async function pbDeleteMany(files) {
-            const list = files.slice();
-            await Promise.all(Array.from({ length: Math.min(4, list.length) }, async () => { while (list.length) await pbDelete(list.shift()); }));
+        async function pbDeleteMany(items) { // [{ f: file note, s: sender id }]
+            const list = items.slice();
+            await Promise.all(Array.from({ length: Math.min(4, list.length) }, async () => { while (list.length) { const it = list.shift(); await pbDelete(it.f, it.s); } }));
         }
 
         function putChunk(id, token, n, body, signal, onBytes) {
@@ -797,7 +864,9 @@
             let meta;
             try { meta = await pb('file_meta', { query: `&id=${f.id}`, signal }); }
             catch (e) { if (e.status === 404) throw Object.assign(new Error('This file has expired or was deleted.'), { gone: true }); throw e; }
-            try { await decryptMeta(keys.meta, meta.encMeta); } catch (e) { throw new Error('This file does not match its key.'); }
+            let info;
+            try { info = await decryptMeta(keys.meta, meta.encMeta); } catch (e) { throw new Error('This file does not match its key.'); }
+            checkLayout(meta, info);
             if (meta.size > 300 * 1024 * 1024) throw new Error('This file is larger than chat attachments are allowed to be.');
             const ENC = meta.chunkSize + TAG, total = meta.chunks, encTotal = meta.size + total * TAG;
             const expectedLen = (i) => (i < total - 1 ? ENC : encTotal - i * ENC);
@@ -1075,7 +1144,7 @@
                     const ticket = await ctx.ticket();
                     const f = await uploadAttachment(file, ticket, ctl.signal, (p) => ub.set(p));
                     ub.remove();
-                    await ctx.post(encodeFileBody(f));
+                    await ctx.post(encodeFileBody(ctx.seal ? await ctx.seal(f) : f));
                 } catch (e) {
                     ub.remove();
                     if (ctl.signal.aborted) ctx.view.note(`Cancelled ${file.name}.`);
@@ -1107,14 +1176,18 @@
             mode = m;
             const isGuest = m === 'guest';
             const isReg = m === 'register';
+            const isRec = m === 'recover'; // forgot password
             $('tab-guest').classList.toggle('active', isGuest);
-            $('tab-login').classList.toggle('active', m === 'login');
+            $('tab-login').classList.toggle('active', m === 'login' || isRec);
             $('tab-register').classList.toggle('active', isReg);
             $('guest-form').style.display = isGuest ? 'block' : 'none';
-            $('account-area').style.display = isGuest ? 'none' : 'block';
+            $('account-area').style.display = isGuest || isRec ? 'none' : 'block';
+            $('recover-form').style.display = isRec ? 'block' : 'none';
+            $('forgotBtn').style.display = m === 'login' ? '' : 'none';
+            $('rec-error').innerText = '';
             $('confirm-group').style.display = isReg ? 'block' : 'none';
             $('register-notice').style.display = isReg ? 'block' : 'none';
-            const showSide = !isGuest && !isReg && hasLocalAccounts;
+            const showSide = m === 'login' && hasLocalAccounts;
             $('local-accounts').style.display = showSide ? 'block' : 'none';
             $('card').classList.toggle('with-side', showSide);
             $('password').autocomplete = isReg ? 'new-password' : 'current-password';
@@ -1125,6 +1198,8 @@
         $('tab-guest').addEventListener('click', () => setMode('guest'));
         $('tab-login').addEventListener('click', () => setMode('login'));
         $('tab-register').addEventListener('click', () => setMode('register'));
+        $('forgotBtn').addEventListener('click', () => { $('recUser').value = $('username').value.trim(); setMode('recover'); });
+        $('recBack').addEventListener('click', () => setMode('login'));
 
         // =====================================================================
         //  GUEST ROOMS (shared passphrase, no account)
@@ -1136,6 +1211,7 @@
         let pollInterval;
         const guestMsgs = new Map();  // message id -> message object (so edits, deletes and burns can find it)
         const guestGone = new Set();  // ids deleted (or burned) so a late poll can't bring them back
+        const guestIvs = new Set();   // S6: IV of every message shown, so the same message can't be shown twice under a new id
 
         async function deriveRoomMaterial(password, saltBytes) {
             const keyMaterial = await crypto.subtle.importKey("raw", enc.encode(password), { name: "PBKDF2" }, false, ["deriveBits"]);
@@ -1340,6 +1416,9 @@
 
                     const known = guestMsgs.get(id);
                     if (known && !data.edited) continue;   // already shown (our own message coming back, or a repeat)
+                    const ivTag = Array.isArray(data.iv) ? data.iv.join(',') : '';
+                    if (!known && guestIvs.has(ivTag)) continue; // an old message sent again under a new id: a replay
+                    guestIvs.add(ivTag);
                     const plain = await decryptMessage(data.ciphertext, data.iv, data.user, data.ts);
                     if (known) { // an edit
                         if (plain !== null && plain !== known.plain) {
@@ -1363,6 +1442,7 @@
             const ts = Date.now();
             const id = randHex(8), secret = b64u(rand(24));
             const { iv, ciphertext } = await encryptMessage(plain, guestUser, ts);
+            guestIvs.add(iv.join(','));
             const m = guestMsg(id, guestUser, plain, ts, true, secret, false);
             m.pending = true;
             guestMsgs.set(id, m);
@@ -1396,7 +1476,7 @@
 
         $('guestBurnBtn').addEventListener('click', async () => {
             if (!await uiConfirm('Every message and attachment is permanently deleted from the server for everyone in the room. This cannot be undone.', { title: 'Burn this chat?', ok: 'Burn chat', danger: true })) return;
-            const files = [...guestMsgs.values()].filter(m => m.body && m.body.file).map(m => m.body.file);
+            const files = [...guestMsgs.values()].filter(m => m.body && m.body.file).map(m => ({ f: m.body.file }));
             try {
                 await guestCall('burn', { auth: guestProof });
                 pbDeleteMany(files);
@@ -1411,6 +1491,8 @@
         let currentUser = null;   // { id, username, public_key }
         let myPrivateKey = null;  // non-extractable ECDH CryptoKey
         let hasLocalAccounts = false;
+        let rememberDevice = true; // false with "Don't remember me": nothing about the account is kept on this device
+        let leavingAccount = false; // the account is being deleted: a "signed out" answer is expected, don't reload
 
         const DOWN_STATUS = [502, 503, 504];
         const PING_MS = 5000;
@@ -1529,7 +1611,7 @@
 
         async function fingerprint(pubB64) {
             const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", b64ToBytes(pubB64)));
-            return Array.from(hash.slice(0, 8)).map(b => b.toString(16).padStart(2, '0')).join('').replace(/(.{4})/g, '$1 ').trim();
+            return Array.from(hash.slice(0, 16)).map(b => b.toString(16).padStart(2, '0')).join('').replace(/(.{4})/g, '$1 ').trim();
         }
 
         // IndexedDB: one record per account, so many accounts can share a device
@@ -1555,53 +1637,160 @@
         const idbAll = () => idbRun('readonly', s => s.getAll());
         const idbDelete = (id) => idbRun('readwrite', s => s.delete(id));
 
-        async function doRegister(username, password) {
+        // S8: passwords are normalized (NFKC), so the same password typed on another keyboard or system gives the same keys.
+        // Accounts made before that used the password exactly as typed, so everything that checks a password tries both.
+        const pwForms = (pw) => [...new Set([pw.normalize('NFKC'), pw])];
+
+        // The private key (pkcs8) locked with a password: { ct, iv, salt }
+        async function makeBackup(password, pkcs8, username) {
+            const salt = rand(16), iv = rand(12);
+            const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: backupAAD(username) }, await deriveWrapKey(password, salt), pkcs8);
+            return { ct: bytesToB64(new Uint8Array(ct)), iv: bytesToB64(iv), salt: bytesToB64(salt) };
+        }
+        async function openBackup(password, b, username) {
+            const wrapKey = await deriveWrapKey(password, b64ToBytes(b.salt));
+            return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBytes(b.iv), additionalData: backupAAD(username) }, wrapKey, b64ToBytes(b.ct)));
+        }
+        // The signed-in user's key, unlocked with their password -> { pkcs8, pw: the form of the password that worked }
+        async function unlockOwnBackup(password) {
+            const { backup } = await api('account_backup');
+            for (const p of pwForms(password)) {
+                try { return { pkcs8: await openBackup(p, backup, currentUser.username), pw: p }; } catch (e) { /* try the other form */ }
+            }
+            throw new Error('Your password is wrong.');
+        }
+
+        // --- Recovery keys: 32 random bytes shown as XXXX-XXXX-..., the way back in after a forgotten password ---
+        const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+        function base32(bytes) {
+            let bits = 0, val = 0, out = '';
+            for (const b of bytes) { val = (val << 8) | b; bits += 8; while (bits >= 5) { out += B32[(val >>> (bits - 5)) & 31]; bits -= 5; } }
+            return bits ? out + B32[(val << (5 - bits)) & 31] : out;
+        }
+        function unbase32(str) {
+            let bits = 0, val = 0; const out = [];
+            for (const ch of str) {
+                const i = B32.indexOf(ch);
+                if (i < 0) throw new Error('That is not a valid recovery key.');
+                val = (val << 5) | i; bits += 5;
+                if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; }
+            }
+            return new Uint8Array(out);
+        }
+        const formatRecovery = (bytes) => base32(bytes).match(/.{1,4}/g).join('-');
+        function parseRecovery(str) {
+            const b = unbase32(String(str).toUpperCase().replace(/[^A-Z2-7]/g, ''));
+            if (b.length !== 32) throw new Error('That recovery key looks incomplete.');
+            return b;
+        }
+        const recAAD = (username) => enc.encode('strife/recovery/v1|' + username.toLowerCase());
+        async function recoveryKeys(r) { // the key that locks the backup, and the check value the server keeps a hash of
+            return { wrapKey: await aesKey(await hkdfBytes(r, 'strife/rec-wrap/v1')), auth: bytesToB64(await hkdfBytes(r, 'strife/rec-auth/v1')) };
+        }
+        // A new recovery key for the private key: what to show, and what the server stores ({ auth, ct, iv })
+        async function makeRecovery(pkcs8, username) {
+            const r = rand(32), k = await recoveryKeys(r), iv = rand(12);
+            const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: recAAD(username) }, k.wrapKey, pkcs8);
+            return { shown: formatRecovery(r), send: { auth: k.auth, ct: bytesToB64(new Uint8Array(ct)), iv: bytesToB64(iv) } };
+        }
+
+        // Keep the key on this device (IndexedDB), or with "Don't remember me" make sure nothing is left behind.
+        async function keepIdentity(user, privateKey, remember, old) {
+            if (remember) await idbPut({ userId: user.id, username: user.username, publicKey: user.public_key, privateKey, pins: old ? old.pins : undefined });
+            else await idbDelete(user.id).catch(() => {});
+        }
+
+        async function doRegister(username, password, remember) {
+            password = password.normalize('NFKC');
             const authSecret = await deriveAuthSecret(password, username);
             const { pkcs8, pub } = await generateIdentity();
-
-            const salt = crypto.getRandomValues(new Uint8Array(16));
-            const iv = crypto.getRandomValues(new Uint8Array(12));
-            const wrapKey = await deriveWrapKey(password, salt);
-            const ct = await crypto.subtle.encrypt(
-                { name: "AES-GCM", iv, additionalData: backupAAD(username) }, wrapKey, pkcs8
-            );
+            const recovery = await makeRecovery(pkcs8, username);
 
             const r = await api('register', {
                 username,
                 auth: authSecret,
                 public_key: bytesToB64(pub),
-                backup: { ct: bytesToB64(new Uint8Array(ct)), iv: bytesToB64(iv), salt: bytesToB64(salt) }
+                backup: await makeBackup(password, pkcs8, username),
+                recovery: recovery.send,
             });
 
             const privateKey = await importPrivate(pkcs8);
             pkcs8.fill(0);
-            await idbPut({ userId: r.user.id, username: r.user.username, publicKey: r.user.public_key, privateKey });
-            return { user: r.user, privateKey };
+            await keepIdentity(r.user, privateKey, remember, null);
+            return { user: r.user, privateKey, recoveryKey: recovery.shown };
         }
 
-        async function doLogin(username, password) {
-            const authSecret = await deriveAuthSecret(password, username);
-            const r = await api('login', { username, auth: authSecret });
+        async function doLogin(username, password, remember) {
+            let r = null, pw = null, err = null;
+            for (const p of pwForms(password)) {
+                try { r = await api('login', { username, auth: await deriveAuthSecret(p, username) }); pw = p; break; }
+                catch (e) { err = e; if (e.status !== 401) throw e; }
+            }
+            if (!r) throw err;
 
-            let rec = await idbGet(r.user.id);
-            if (!rec || rec.publicKey !== r.user.public_key) {
+            const rec = await idbGet(r.user.id).catch(() => null);
+            let privateKey = rec && rec.publicKey === r.user.public_key ? rec.privateKey : null;
+            if (!privateKey) {
                 // New device (or cleared storage): restore the key from the encrypted backup.
                 try {
-                    const wrapKey = await deriveWrapKey(password, b64ToBytes(r.backup.salt));
-                    const pkcs8 = new Uint8Array(await crypto.subtle.decrypt(
-                        { name: "AES-GCM", iv: b64ToBytes(r.backup.iv), additionalData: backupAAD(r.user.username) },
-                        wrapKey, b64ToBytes(r.backup.ct)
-                    ));
-                    const privateKey = await importPrivate(pkcs8);
+                    const pkcs8 = await openBackup(pw, r.backup, r.user.username);
+                    privateKey = await importPrivate(pkcs8);
                     pkcs8.fill(0);
-                    rec = { userId: r.user.id, username: r.user.username, publicKey: r.user.public_key, privateKey };
-                    await idbPut(rec);
                 } catch (e) {
                     await api('logout', {}).catch(() => {});
                     throw new Error("Could not unlock your encryption key backup.");
                 }
             }
-            return { user: r.user, privateKey: rec.privateKey };
+            await keepIdentity(r.user, privateKey, remember, rec);
+            return { user: r.user, privateKey, pins: rec ? rec.pins : null };
+        }
+
+        // Forgot password: the recovery key unlocks the private key, which is then locked with the new password.
+        // A new recovery key is made at the same time, so the one just used stops working. Other devices are logged out.
+        async function doRecover(username, recoveryBytes, password, remember) {
+            password = password.normalize('NFKC');
+            const k = await recoveryKeys(recoveryBytes);
+            const s = await api('recover_start', { username, rec_auth: k.auth });
+            const name = s.user.username;
+            let pkcs8;
+            try { pkcs8 = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(s.recovery.iv), additionalData: recAAD(name) }, k.wrapKey, b64ToBytes(s.recovery.ct))); }
+            catch (e) { throw new Error('This recovery key could not unlock your account.'); }
+            try {
+                const privateKey = await importPrivate(pkcs8);
+                const fresh = await makeRecovery(pkcs8, name);
+                await api('recover_finish', {
+                    username, rec_auth: k.auth, auth: await deriveAuthSecret(password, name),
+                    backup: await makeBackup(password, pkcs8, name), recovery: fresh.send,
+                });
+                const rec = await idbGet(s.user.id).catch(() => null);
+                await keepIdentity(s.user, privateKey, remember, rec);
+                return { user: s.user, privateKey, pins: rec ? rec.pins : null, recoveryKey: fresh.shown };
+            } finally { pkcs8.fill(0); }
+        }
+
+        // Show a recovery key once, with copy / download, until the user says they saved it.
+        function showRecoveryKey(key, username, text) {
+            return new Promise((resolve) => {
+                const copy = el('button', 'mini-btn', 'Copy'), save = el('button', 'mini-btn ghost', 'Download as .txt');
+                copy.type = save.type = 'button';
+                copy.addEventListener('click', () => navigator.clipboard.writeText(key).then(() => { copy.innerText = 'Copied'; }).catch(() => {}));
+                save.addEventListener('click', () => downloadRecovery(username, key));
+                const row = el('div', 'btn-row'); row.append(copy, save);
+                const ok = document.createElement('input'); ok.type = 'checkbox';
+                const label = el('label', 'remember'); label.append(ok, el('span', null, 'I have saved my recovery key somewhere safe'));
+                const go = el('button', null, 'Continue'); go.type = 'button'; go.disabled = true;
+                ok.addEventListener('change', () => { go.disabled = !ok.checked; });
+                go.addEventListener('click', closeModal);
+                modalGroup = null; membersSig = null;
+                openModal('Save your recovery key', [el('div', 'hint', text), el('div', 'rk-box', key), row, label, go], resolve);
+            });
+        }
+        function downloadRecovery(username, key) {
+            const url = URL.createObjectURL(new Blob([`Strife recovery key for ${username}\n\n${key}\n\nKeep this private and safe. It is the only way back into your account if you forget your password.\n`], { type: 'text/plain' }));
+            const a = document.createElement('a');
+            a.href = url; a.download = 'strife-recovery-key.txt';
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
         }
 
         $('auth-form').addEventListener('submit', async (e) => {
@@ -1621,15 +1810,45 @@
 
             btn.disabled = true;
             btn.innerText = mode === 'register' ? 'Creating account...' : 'Logging in...';
+            const remember = !$('noRemember').checked;
             try {
-                const result = mode === 'register' ? await doRegister(username, password) : await doLogin(username, password);
+                const result = mode === 'register' ? await doRegister(username, password, remember) : await doLogin(username, password, remember);
                 $('password').value = ''; $('password2').value = '';
-                await enterApp(result.user, result.privateKey);
+                if (result.recoveryKey) {
+                    await showRecoveryKey(result.recoveryKey, result.user.username,
+                        'If you forget your password, this key is the only way back into your account. Save it somewhere safe, like a password manager. It is shown only once, but you can make a new one in Settings.');
+                }
+                await enterApp(result.user, result.privateKey, { remember, pins: result.pins });
             } catch (err) {
                 $('auth-error').innerText = err.message || 'Something went wrong.';
             } finally {
                 btn.disabled = false;
                 btn.innerText = mode === 'register' ? 'Create account' : 'Log in';
+            }
+        });
+
+        $('recover-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = $('recBtn'), err = $('rec-error');
+            const username = $('recUser').value.trim(), password = $('recPass').value;
+            err.innerText = '';
+            if (!/^[A-Za-z0-9_.-]{3,32}$/.test(username)) return err.innerText = 'Enter your username.';
+            let recBytes;
+            try { recBytes = parseRecovery($('recKey').value); } catch (x) { return err.innerText = x.message; }
+            if (password.length < 10) return err.innerText = 'Use a new password of at least 10 characters.';
+            if (password !== $('recPass2').value) return err.innerText = 'Passwords do not match.';
+            btn.disabled = true; btn.innerText = 'Checking...';
+            const remember = !$('recNoRemember').checked;
+            try {
+                const result = await doRecover(username, recBytes, password, remember);
+                $('recKey').value = $('recPass').value = $('recPass2').value = '';
+                await showRecoveryKey(result.recoveryKey, result.user.username,
+                    'Your password is changed and your other devices are logged out. The recovery key you just used no longer works, so here is a new one. Save it somewhere safe, it is shown only once.');
+                await enterApp(result.user, result.privateKey, { remember, pins: result.pins });
+            } catch (x) {
+                err.innerText = x.message || 'Something went wrong.';
+            } finally {
+                btn.disabled = false; btn.innerText = 'Set new password';
             }
         });
 
@@ -1690,6 +1909,7 @@
         const MSGS = new Map();    // message key ('dm:12' | 'g:5') -> message object
         const groups = new Map();  // groupId -> { id, owner_id, epoch, name, name_ct, name_iv, members, needs_rotate, keys: Map(epoch -> {raw, key}) }
         const readMarks = new Map(); // conversation key -> last read message id
+        const seenIvs = new Set();   // S6: conversation + IV of every message shown, so the server can't replay one under a new id
         const rotating = new Set();
         let lastRev = 0;           // sync cursor: everything up to this server revision has been processed
         let activeKey = null;      // open conversation
@@ -1704,7 +1924,7 @@
         function getRead(ck) {
             if (!readMarks.has(ck)) {
                 let v = 0;
-                try { v = parseInt(localStorage.getItem(readKey(ck)) || '0', 10) || 0; } catch (e) {}
+                if (rememberDevice) { try { v = parseInt(localStorage.getItem(readKey(ck)) || '0', 10) || 0; } catch (e) {} }
                 readMarks.set(ck, v);
             }
             return readMarks.get(ck);
@@ -1714,12 +1934,65 @@
             if (!list.length) return;
             const last = list[list.length - 1].id;
             readMarks.set(ck, last);
-            try { localStorage.setItem(readKey(ck), String(last)); } catch (e) {}
+            if (rememberDevice) { try { localStorage.setItem(readKey(ck), String(last)); } catch (e) {} }
         }
         function unreadCount(ck) {
             const mark = getRead(ck);
             return conv(ck).filter(m => !m.mine && m.id > mark).length;
         }
+
+        // --- S1: remembered ("pinned") keys ---
+        // Strife keys never change: a new password or a recovery key keeps the same key. So the first key we see for
+        // someone is remembered, and if the server later hands out a different one we keep using the remembered key and
+        // show a warning. Otherwise a hacked server could swap in its own key and read along.
+        // pins: user id -> [trusted key, older keys that were trusted before] (newest first, base64)
+        let pins = new Map();
+        const keyChanged = new Set();  // user ids the server currently reports a different key for
+        let pinsDirty = false;
+        function pinKey(u) {
+            if (!u || !u.id || !u.public_key || (currentUser && u.id === currentUser.id)) return;
+            const list = pins.get(u.id);
+            if (!list) { pins.set(u.id, [u.public_key]); pinsDirty = true; keyChanged.delete(u.id); }
+            else if (list[0] === u.public_key) keyChanged.delete(u.id);
+            else keyChanged.add(u.id);
+        }
+        function trustedKeys(u) {
+            if (currentUser && u.id === currentUser.id) return [currentUser.public_key];
+            pinKey(u);
+            return pins.get(u.id) || [u.public_key];
+        }
+        const keyFor = (u) => trustedKeys(u)[0];
+        async function savePins() {
+            if (!pinsDirty || !rememberDevice || !currentUser) return;
+            pinsDirty = false;
+            try {
+                const rec = await idbGet(currentUser.id);
+                if (rec) { rec.pins = Object.fromEntries(pins); await idbPut(rec); }
+            } catch (e) { pinsDirty = true; }
+        }
+        async function explainKeyChange(u) {
+            const list = pins.get(u.id) || [];
+            const name = displayName(u), was = await fingerprint(list[0]), now = await fingerprint(u.public_key);
+            const ok = await uiConfirm(
+                `The server is now giving out a different encryption key for ${name}.\n\n` +
+                `Strife keys never change, not even when someone changes their password or uses their recovery key. So this can mean someone is trying to read your messages. Strife keeps using the key it already knew, so they can't.\n\n` +
+                `Safety number in use: ${was}\nNew safety number: ${now}\n\n` +
+                `Only trust the new key if ${name} shows you, in person or on a video call, that their own safety number (under their name, top left) is the new one.`,
+                { title: `${name}'s key changed`, ok: 'Trust the new key', cancel: 'Keep the old key', danger: true });
+            if (!ok) return;
+            pins.set(u.id, [u.public_key, ...list.filter(k => k !== u.public_key)]);
+            keyChanged.delete(u.id); pinsDirty = true;
+            await savePins();
+            resyncAll();
+        }
+        // Load every conversation again from the start (after trusting a new key, so its messages can be read).
+        function resyncAll() {
+            convs.clear(); MSGS.clear(); seenIvs.clear(); lastRev = 0;
+            for (const g of groups.values()) g.keys.clear();
+            if (activeKey) mainView.clear();
+            sync().then(() => { if (activeKey) openChat(activeKey); else renderSidebar(); });
+        }
+        const displayName = (u) => !u || !u.username ? 'Unknown' : (u.username[0] === '~' ? 'Deleted user' : u.username);
 
         // --- Pairwise keys: ECDH(myPrivate, theirPublic) -> HKDF(info) -> AES-GCM-256 ---
         async function getPeer(id) {
@@ -1728,6 +2001,7 @@
             if (peers.has(id)) return peers.get(id);
             const r = await api('get_user_key', null, `&id=${encodeURIComponent(id)}`);
             peers.set(id, r.user);
+            pinKey(r.user);
             return r.user;
         }
         async function pairKey(pubB64, info, cache) {
@@ -1744,10 +2018,11 @@
             cache.set(pubB64, key);
             return key;
         }
-        async function dmKey(peerId) {
+        async function dmKeys(peerId) { // one per trusted key, the current one first
             const peer = await getPeer(peerId);
-            return pairKey(peer.public_key, 'strife/dm/v1', keysCache);
+            return Promise.all(trustedKeys(peer).map(pub => pairKey(pub, 'strife/dm/v1', keysCache)));
         }
+        const dmKey = async (peerId) => (await dmKeys(peerId))[0];
         const pairWrapKey = (pubB64) => pairKey(pubB64, 'strife/group-wrap/v1', wrapKeysCache);
 
         // Bind sender + recipient + timestamp into the cipher so relabelling fails authentication.
@@ -1783,11 +2058,11 @@
             try { localStorage.removeItem(readKey(ck)); } catch (e) {}
         }
 
-        const dmName = (peerId) => () => { const p = friends.get(peerId) || peers.get(peerId); return p ? p.username : 'Unknown'; };
+        const dmName = (peerId) => () => displayName(friends.get(peerId) || peers.get(peerId));
         const groupName = (gid, senderId) => () => {
             const g = groups.get(gid);
             const u = (g && g.members.find(x => x.id === senderId)) || peers.get(senderId) || friends.get(senderId);
-            return u ? u.username : 'Unknown';
+            return displayName(u);
         };
 
         function dmOps(m) {
@@ -1816,7 +2091,7 @@
                 },
                 del: async () => {
                     await api('delete_msg', { scope: 'group', id: m.id });
-                    if (m.body && m.body.file) pbDelete(m.body.file);
+                    if (m.body && m.body.file) pbDelete(m.body.file, m.senderId);
                     await sync();
                 },
             };
@@ -1831,16 +2106,22 @@
             const k = 'dm:' + m.id, known = MSGS.get(k);
             if (m.deleted === 1) return known ? dropMsg(known) : null;
             if (known && m.rev <= known.rev) return null;
+            const ivTag = ck + '|' + m.iv;
+            if (!known && seenIvs.has(ivTag)) return null; // the same encrypted message again under a new id: a replay
+            seenIvs.add(ivTag);
 
-            const key = await dmKey(peerId); // network failure here aborts this sync; it retries next tick
+            const keys = await dmKeys(peerId); // network failure here aborts this sync; it retries next tick
             let text = null;
-            try {
-                const pt = await crypto.subtle.decrypt(
-                    { name: "AES-GCM", iv: b64ToBytes(m.iv), additionalData: dmAAD(m.sender_id, m.recipient_id, m.ts) },
-                    key, b64ToBytes(m.ciphertext)
-                );
-                text = dec.decode(pt);
-            } catch (e) { /* tampered or wrong key: shown as undecryptable */ }
+            for (const key of keys) {
+                try {
+                    const pt = await crypto.subtle.decrypt(
+                        { name: "AES-GCM", iv: b64ToBytes(m.iv), additionalData: dmAAD(m.sender_id, m.recipient_id, m.ts) },
+                        key, b64ToBytes(m.ciphertext)
+                    );
+                    text = dec.decode(pt);
+                    break;
+                } catch (e) { /* tampered or wrong key: shown as undecryptable */ }
+            }
             const body = text === null ? null : decodeBody(text);
 
             if (known) { known.body = body; known.edited = !!m.edited; known.rev = m.rev; return { type: 'edit', ck, msg: known }; }
@@ -1873,6 +2154,9 @@
             const k = 'g:' + m.id, known = MSGS.get(k);
             if (m.deleted === 1) return known ? dropMsg(known) : null;
             if (known && m.rev <= known.rev) return null;
+            const ivTag = ck + '|' + m.iv;
+            if (!known && seenIvs.has(ivTag)) return null; // a replay (see ingestDm)
+            seenIvs.add(ivTag);
 
             if (!mine && !g.members.some(x => x.id === m.sender_id)) await getPeer(m.sender_id).catch(() => {}); // someone who has since left
             const text = await decryptGroupMsg(g, m);
@@ -1904,10 +2188,10 @@
         // --- Groups: keys, names, membership ---
         // The group key is random. For every member it is encrypted with the key that member shares
         // (ECDH) with whoever encrypted it, and only those encrypted copies are stored on the server.
-        async function wrapFor(raw, gid, epoch, pubB64, toId) {
-            const k = await pairWrapKey(pubB64);
+        async function wrapFor(raw, gid, epoch, user) {
+            const k = await pairWrapKey(keyFor(user));
             const iv = rand(12);
-            const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: wrapAAD(gid, epoch, toId, currentUser.id) }, k, raw);
+            const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: wrapAAD(gid, epoch, user.id, currentUser.id) }, k, raw);
             return { wrapped_key: bytesToB64(new Uint8Array(ct)), iv: bytesToB64(iv) };
         }
         async function encName(raw, gid, epoch, name) {
@@ -1919,16 +2203,23 @@
             let g = groups.get(s.id);
             if (!g) { g = { id: s.id, name: null, nameFor: null, keys: new Map() }; groups.set(s.id, g); }
             Object.assign(g, { owner_id: s.owner_id, epoch: s.epoch, name_ct: s.name_ct, name_iv: s.name_iv, members: s.members, needs_rotate: s.needs_rotate });
+            for (const m of s.members || []) pinKey(m);
         }
         async function addKey(k) { // -> true when a new key became usable
             const g = groups.get(k.group_id);
             if (!g || g.keys.has(k.epoch)) return false;
             try {
                 const by = await getPeer(k.wrapped_by);
-                const wk = await pairWrapKey(by.public_key);
-                const raw = new Uint8Array(await crypto.subtle.decrypt(
-                    { name: "AES-GCM", iv: b64ToBytes(k.iv), additionalData: wrapAAD(g.id, k.epoch, currentUser.id, k.wrapped_by) }, wk, b64ToBytes(k.wrapped_key)
-                ));
+                let raw = null;
+                for (const pub of trustedKeys(by)) {
+                    try {
+                        raw = new Uint8Array(await crypto.subtle.decrypt(
+                            { name: "AES-GCM", iv: b64ToBytes(k.iv), additionalData: wrapAAD(g.id, k.epoch, currentUser.id, k.wrapped_by) }, await pairWrapKey(pub), b64ToBytes(k.wrapped_key)
+                        ));
+                        break;
+                    } catch (e) { /* not this key */ }
+                }
+                if (!raw) return false;
                 g.keys.set(k.epoch, { raw, key: await aesKey(raw) });
                 return true;
             } catch (e) { return false; }
@@ -1980,7 +2271,7 @@
             if (!g.keys.has(g.epoch)) throw new Error('You do not have the group key yet.');
             const epoch = g.epoch + 1, raw = rand(32);
             const keys = [];
-            for (const m of g.members) if (m.id !== removeId) keys.push({ user_id: m.id, ...(await wrapFor(raw, g.id, epoch, m.public_key, m.id)) });
+            for (const m of g.members) if (m.id !== removeId) keys.push({ user_id: m.id, ...(await wrapFor(raw, g.id, epoch, m)) });
             const rotate = { epoch, ...(await encName(raw, g.id, epoch, g.name || 'Group')), keys };
             if (removeId) await api('group_remove', { group_id: g.id, user_id: removeId, rotate });
             else await api('group_rotate', { group_id: g.id, rotate });
@@ -1989,8 +2280,8 @@
         async function createGroup(name, memberIds) {
             const gid = randHex(16), raw = rand(32);
             const members = [];
-            for (const id of memberIds) members.push({ user_id: id, ...(await wrapFor(raw, gid, 1, friends.get(id).public_key, id)) });
-            const self = await wrapFor(raw, gid, 1, currentUser.public_key, currentUser.id);
+            for (const id of memberIds) members.push({ user_id: id, ...(await wrapFor(raw, gid, 1, friends.get(id))) });
+            const self = await wrapFor(raw, gid, 1, currentUser);
             await api('group_create', { group_id: gid, ...(await encName(raw, gid, 1, name)), members, self });
             await sync();
             return gid;
@@ -1999,7 +2290,7 @@
             const k = g.keys.get(g.epoch);
             if (!k) throw new Error('You do not have the group key yet.');
             const members = [];
-            for (const id of ids) members.push({ user_id: id, ...(await wrapFor(k.raw, g.id, g.epoch, friends.get(id).public_key, id)) });
+            for (const id of ids) members.push({ user_id: id, ...(await wrapFor(k.raw, g.id, g.epoch, friends.get(id))) });
             await api('group_add', { group_id: g.id, epoch: g.epoch, members });
             await sync();
         }
@@ -2008,6 +2299,46 @@
             if (!k) throw new Error('You do not have the group key yet.');
             await api('group_rename', { group_id: g.id, epoch: g.epoch, ...(await encName(k.raw, g.id, g.epoch, name)) });
             await sync();
+        }
+
+        // --- S9: who may delete a group attachment early ---
+        // In DMs and guest rooms everyone who can read the chat can also burn it, so the delete token travels with the file.
+        // In a group only the owner can burn, so the token is locked for the sender and the owner (with the key each
+        // shares with the sender) instead of being readable by every member. Older notes with a plain token still work.
+        const tokenKeys = new Map();
+        const tokenAAD = (fid, to, by) => enc.encode(JSON.stringify({ f: fid, to, by, v: 1 }));
+        async function lockToken(dt, fid, to) {
+            const iv = rand(12);
+            const key = await pairKey(keyFor(to), 'strife/file-token/v1', tokenKeys);
+            const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: tokenAAD(fid, to.id, currentUser.id) }, key, enc.encode(dt));
+            return { t: to.id, i: bytesToB64(iv), c: bytesToB64(new Uint8Array(ct)) };
+        }
+        async function sealGroupFile(gid, f) {
+            const g = groups.get(gid);
+            const dw = [await lockToken(f.dt, f.id, currentUser)];
+            if (g && g.owner_id !== currentUser.id) {
+                const owner = g.members.find(m => m.id === g.owner_id) || await getPeer(g.owner_id);
+                dw.push(await lockToken(f.dt, f.id, owner));
+            }
+            return { ...f, dt: undefined, dw };
+        }
+        // The delete token of an attachment, if this user is allowed to have it (null otherwise).
+        async function fileToken(f, senderId) {
+            if (f.dt) return f.dt;
+            if (!f.dw || !currentUser || !senderId) return null;
+            for (const w of f.dw) {
+                if (w.t !== currentUser.id) continue;
+                const by = senderId === currentUser.id ? currentUser : await getPeer(senderId).catch(() => null);
+                if (!by) continue;
+                for (const pub of trustedKeys(by)) {
+                    try {
+                        const key = await pairKey(pub, 'strife/file-token/v1', tokenKeys);
+                        const dt = dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(w.i), additionalData: tokenAAD(f.id, w.t, senderId) }, key, b64ToBytes(w.c)));
+                        if (RE_FILE_KEY.test(dt)) return dt;
+                    } catch (e) { /* not this key */ }
+                }
+            }
+            return null;
         }
 
         // --- Sync loop ---
@@ -2030,8 +2361,9 @@
                 } while (syncAgain);
                 $('sync-msg').hidden = true;
                 maybeRotate();
+                savePins();
             } catch (e) {
-                if (e.status === 401) return location.reload(); // session ended
+                if (e.status === 401) { if (!leavingAccount) location.reload(); return; } // session ended (logged out, or the password changed elsewhere)
                 // Never fail silently: a broken sync means no friends, requests or messages show up at all.
                 console.error('sync failed', e);
                 if (e.message !== 'Server unreachable') { // that case already has its own offline screen
@@ -2045,6 +2377,7 @@
 
         function applySocial(s) {
             friends = new Map(s.friends.map(f => [f.id, f]));
+            for (const f of s.friends) pinKey(f);
             incoming = s.incoming;
             outgoing = s.outgoing;
             blocked = s.blocked;
@@ -2110,7 +2443,7 @@
             const list = $('friend-list');
             list.replaceChildren();
             $('friend-empty').hidden = friends.size > 0;
-            for (const f of friends.values()) list.appendChild(chatRow('dm:' + f.id, f.username.charAt(0).toUpperCase(), f.username));
+            for (const f of friends.values()) list.appendChild(chatRow('dm:' + f.id, f.username.charAt(0).toUpperCase(), f.username + (keyChanged.has(f.id) ? ' ⚠' : '')));
 
             // Requests (incoming + outgoing)
             const req = $('req-list');
@@ -2186,9 +2519,11 @@
                 const f = friends.get(activeKey.slice(3));
                 if (!f) return;
                 $('chat-title').innerText = f.username;
-                if ($('chat-actions').dataset.for !== activeKey) {
-                    $('chat-actions').dataset.for = activeKey;
+                const sig = activeKey + ':' + keyChanged.has(f.id);
+                if ($('chat-actions').dataset.for !== sig) {
+                    $('chat-actions').dataset.for = sig;
                     setActions([
+                        ...(keyChanged.has(f.id) ? [['⚠ Key changed', () => explainKeyChange(f)]] : []),
                         ['Burn chat', burnActive],
                         ['Remove', async () => { if (await uiConfirm('Your conversation with them will be deleted for both of you.', { title: `Remove ${f.username}?`, ok: 'Remove', danger: true })) await relAction('remove', { user_id: f.id }); }],
                         ['Block', async () => { if (await uiConfirm(`They won't be told, and their messages will be dropped.`, { title: `Block ${f.username}?`, ok: 'Block', danger: true })) await relAction('block', { user_id: f.id }); }],
@@ -2198,7 +2533,8 @@
                 const g = groups.get(activeKey.slice(2));
                 if (!g) return;
                 $('chat-title').innerText = g.name || 'Group';
-                $('chat-sub').innerText = `${g.members.length} member${g.members.length === 1 ? '' : 's'}`;
+                $('chat-sub').innerText = `${g.members.length} member${g.members.length === 1 ? '' : 's'}`
+                    + (g.members.some(m => keyChanged.has(m.id)) ? " · ⚠ a member's key changed (see Members)" : '');
                 const sig = activeKey + ':' + (g.owner_id === currentUser.id);
                 if ($('chat-actions').dataset.for !== sig) {
                     $('chat-actions').dataset.for = sig;
@@ -2216,7 +2552,7 @@
                 const f = friends.get(ck.slice(3));
                 if (!f) return;
                 $('chat-sub').innerText = '';
-                fingerprint(f.public_key).then(fp => { if (activeKey === ck) $('chat-sub').innerText = 'Safety number: ' + fp; });
+                fingerprint(keyFor(f)).then(fp => { if (activeKey === ck) $('chat-sub').innerText = 'Safety number: ' + fp; });
             } else if (!groups.has(ck.slice(2))) return;
             activeKey = ck;
             $('chat-actions').dataset.for = '';
@@ -2228,6 +2564,9 @@
             box.classList.remove('empty');
             mainView.clear();
             for (const m of conv(ck)) mainView.add(m, false);
+            if (isDm(ck) && keyChanged.has(ck.slice(3))) {
+                mainView.note("⚠ The server is giving out a different key for this person. Strife keeps using the one it already knew, so your messages stay private. Tap \"Key changed\" above for details.", true);
+            }
             scrollDown(box, false);
             box.classList.remove('swap'); void box.offsetWidth; box.classList.add('swap');
 
@@ -2310,7 +2649,10 @@
             getCtx: () => {
                 const ck = activeKey;
                 if (!ck) return null;
-                return { view: scopedView(ck), limitKey: 'chatMaxUser', ticket: async () => (await api('upload_ticket', {})).ticket, post: (p) => postTo(ck, p) };
+                return {
+                    view: scopedView(ck), limitKey: 'chatMaxUser', ticket: async () => (await api('upload_ticket', {})).ticket, post: (p) => postTo(ck, p),
+                    seal: isDm(ck) ? null : (f) => sealGroupFile(ck.slice(2), f),
+                };
             },
         });
 
@@ -2321,7 +2663,7 @@
             const dm = isDm(ck);
             const label = dm ? friends.get(ck.slice(3)).username : (groups.get(ck.slice(2)).name || 'this group');
             if (!await uiConfirm('Every message and attachment is permanently deleted from the server for everyone in this chat. This cannot be undone.', { title: `Burn the chat with ${label}?`, ok: 'Burn chat', danger: true })) return;
-            const files = conv(ck).filter(m => m.body && m.body.file).map(m => m.body.file);
+            const files = conv(ck).filter(m => m.body && m.body.file).map(m => ({ f: m.body.file, s: m.senderId }));
             try {
                 await api('burn_chat', dm ? { scope: 'dm', user_id: ck.slice(3) } : { scope: 'group', group_id: ck.slice(2) });
                 pbDeleteMany(files);
@@ -2333,12 +2675,19 @@
 
         // --- Group dialogs ---
         let modalGroup = null;
-        function openModal(title, nodes) {
+        let modalOnClose = null; // called once when the dialog closes (or is replaced)
+        function openModal(title, nodes, onClose = null) {
+            if (modalOnClose && modalOnClose !== onClose) { const cb = modalOnClose; modalOnClose = null; cb(); }
+            modalOnClose = onClose;
             $('modal-title').innerText = title;
             $('modal-body').replaceChildren(...nodes);
             $('modal').hidden = false;
         }
-        function closeModal() { $('modal').hidden = true; modalGroup = null; membersSig = null; nameDraft = null; $('modal-body').replaceChildren(); }
+        function closeModal() {
+            $('modal').hidden = true; modalGroup = null; membersSig = null; nameDraft = null; $('modal-body').replaceChildren();
+            const cb = modalOnClose; modalOnClose = null;
+            if (cb) cb();
+        }
         $('modalClose').addEventListener('click', closeModal);
         $('modal').addEventListener('click', (e) => { if (e.target === $('modal')) closeModal(); });
         document.addEventListener('keydown', (e) => {
@@ -2399,7 +2748,7 @@
             if (!g) return closeModal();
             // Sync calls this every few seconds: only rebuild when something shown here actually changed,
             // otherwise it wipes a name being typed and the ticked friends.
-            const sig = JSON.stringify([gid, g.name, g.owner_id, g.epoch, g.members.map(m => m.id), [...friends.keys()]]);
+            const sig = JSON.stringify([gid, g.name, g.owner_id, g.epoch, g.members.map(m => m.id), [...friends.keys()], [...keyChanged]]);
             if (modalGroup === gid && membersSig === sig && !$('modal').hidden) return;
             membersSig = sig;
             modalGroup = gid;
@@ -2428,6 +2777,11 @@
             for (const m of g.members) {
                 const row = el('div', 'row');
                 row.appendChild(el('div', 'name', m.username + (m.id === currentUser.id ? ' (you)' : '') + (m.id === g.owner_id ? ' · owner' : '')));
+                if (keyChanged.has(m.id)) {
+                    const warn = el('button', 'mini-btn ghost', '⚠ Key changed'); warn.type = 'button';
+                    warn.addEventListener('click', () => explainKeyChange(m));
+                    row.appendChild(warn);
+                }
                 if (owner && m.id !== currentUser.id) {
                     const kick = el('button', 'mini-btn ghost', 'Remove'); kick.type = 'button';
                     kick.addEventListener('click', async () => {
@@ -2471,12 +2825,122 @@
             }
         });
 
-        async function enterApp(user, privateKey) {
+        // --- Settings: change password, recovery key, delete account ---
+        function setInput(type, placeholder, autocomplete) {
+            const i = document.createElement('input');
+            i.type = type; i.className = 'set-input'; i.placeholder = placeholder; i.autocomplete = autocomplete;
+            return i;
+        }
+        function openSettings() {
+            modalGroup = null; membersSig = null;
+
+            const oldPw = setInput('password', 'Current password', 'current-password');
+            const newPw = setInput('password', 'New password (at least 10 characters)', 'new-password');
+            const newPw2 = setInput('password', 'Repeat the new password', 'new-password');
+            const pwMsg = el('div', 'error'), pwBtn = el('button', null, 'Change password'); pwBtn.type = 'button';
+            pwBtn.addEventListener('click', async () => {
+                pwMsg.className = 'error'; pwMsg.innerText = '';
+                if (!oldPw.value) return pwMsg.innerText = 'Enter your current password.';
+                if (newPw.value.length < 10) return pwMsg.innerText = 'Use a new password of at least 10 characters.';
+                if (newPw.value !== newPw2.value) return pwMsg.innerText = 'The new passwords do not match.';
+                pwBtn.disabled = true; pwBtn.innerText = 'Working…';
+                try {
+                    await changePassword(oldPw.value, newPw.value);
+                    oldPw.value = newPw.value = newPw2.value = '';
+                    pwMsg.className = 'set-ok'; pwMsg.innerText = 'Password changed. Your other devices have been logged out.';
+                } catch (e) { pwMsg.innerText = e.message || 'Could not change the password.'; }
+                pwBtn.disabled = false; pwBtn.innerText = 'Change password';
+            });
+            const pwSec = el('div', 'set-sec');
+            pwSec.append(el('h4', null, 'Change password'), oldPw, newPw, newPw2, pwMsg, pwBtn);
+
+            let hasRec = false;
+            const recInfo = el('div', 'hint', 'A recovery key is the only way back in if you forget your password.');
+            const recPw = setInput('password', 'Your password', 'current-password');
+            const recMsg = el('div', 'error'), recBtn = el('button', null, 'Make a recovery key'); recBtn.type = 'button';
+            api('me').then((r) => {
+                hasRec = !!r.has_recovery;
+                recInfo.innerText = hasRec
+                    ? 'You have a recovery key. Make a new one if you lost it or think someone else has seen it. The old one then stops working.'
+                    : "You don't have a recovery key yet. Without one, a forgotten password means your account and messages are lost for good.";
+                recBtn.innerText = hasRec ? 'Make a new recovery key' : 'Make a recovery key';
+            }).catch(() => {});
+            recBtn.addEventListener('click', async () => {
+                recMsg.innerText = '';
+                if (!recPw.value) return recMsg.innerText = 'Enter your password.';
+                if (hasRec && !await uiConfirm('Your current recovery key stops working straight away. Save the new one somewhere safe.', { title: 'Make a new recovery key?', ok: 'Make new key' })) return;
+                recBtn.disabled = true;
+                try {
+                    const key = await setRecovery(recPw.value);
+                    recPw.value = '';
+                    await showRecoveryKey(key, currentUser.username, (hasRec ? 'Your old recovery key no longer works. ' : '') + 'Save this one somewhere safe, it is shown only once.');
+                    return;
+                } catch (e) { recMsg.innerText = e.message || 'Could not make a recovery key.'; }
+                recBtn.disabled = false;
+            });
+            const recSec = el('div', 'set-sec');
+            recSec.append(el('h4', null, 'Recovery key'), recInfo, recPw, recMsg, recBtn);
+
+            const delName = setInput('text', 'Type your username to confirm', 'off');
+            const delPw = setInput('password', 'Your password', 'current-password');
+            const delMsg = el('div', 'error'), delBtn = el('button', 'danger-btn', 'Delete my account'); delBtn.type = 'button';
+            delBtn.addEventListener('click', async () => {
+                delMsg.innerText = '';
+                if (delName.value.trim().toLowerCase() !== currentUser.username.toLowerCase()) return delMsg.innerText = 'The username you typed does not match.';
+                if (!delPw.value) return delMsg.innerText = 'Enter your password.';
+                if (!await uiConfirm('Your account, friends, direct messages, attachments and the messages you sent in groups are deleted for everyone, and you leave all your groups. This cannot be undone, not even with your recovery key.', { title: 'Delete your account?', ok: 'Delete everything', danger: true })) return;
+                delBtn.disabled = true; delBtn.innerText = 'Deleting…';
+                try { await deleteAccount(delPw.value); }
+                catch (e) { delMsg.innerText = e.message || 'Could not delete the account.'; delBtn.disabled = false; delBtn.innerText = 'Delete my account'; }
+            });
+            const delSec = el('div', 'set-sec danger');
+            delSec.append(el('h4', null, 'Delete account'), el('div', 'hint', 'Deletes your account for good. Nobody can undo this.'), delName, delPw, delMsg, delBtn);
+
+            openModal('Settings', [pwSec, recSec, delSec]);
+        }
+        $('settingsBtn').addEventListener('click', openSettings);
+
+        async function changePassword(oldPassword, newPassword) {
+            const { pkcs8, pw } = await unlockOwnBackup(oldPassword);
+            const name = currentUser.username, next = newPassword.normalize('NFKC');
+            try {
+                await api('change_password', { old_auth: await deriveAuthSecret(pw, name), auth: await deriveAuthSecret(next, name), backup: await makeBackup(next, pkcs8, name) });
+            } finally { pkcs8.fill(0); }
+        }
+        async function setRecovery(password) {
+            const { pkcs8, pw } = await unlockOwnBackup(password);
+            try {
+                const fresh = await makeRecovery(pkcs8, currentUser.username);
+                await api('recovery_set', { auth: await deriveAuthSecret(pw, currentUser.username), recovery: fresh.send });
+                return fresh.shown;
+            } finally { pkcs8.fill(0); }
+        }
+        async function deleteAccount(password) {
+            const { pkcs8, pw } = await unlockOwnBackup(password); // checks the password before anything is deleted
+            pkcs8.fill(0);
+            const mine = []; // attachments I sent: removed from the file server too (best effort)
+            for (const list of convs.values()) for (const m of list) if (m.mine && m.body && m.body.file) mine.push({ f: m.body.file, s: currentUser.id });
+            leavingAccount = true;
+            try { await api('delete_account', { auth: await deriveAuthSecret(pw, currentUser.username) }); }
+            catch (e) { leavingAccount = false; throw e; }
+            clearInterval(syncTimer);
+            await pbDeleteMany(mine);
+            try { await idbDelete(currentUser.id); } catch (e) {}
+            try {
+                for (const k of Object.keys(localStorage)) if (k.startsWith(`strife:read:${currentUser.id}:`)) localStorage.removeItem(k);
+                localStorage.removeItem(RESUME_HINT);
+            } catch (e) {}
+            location.reload();
+        }
+
+        async function enterApp(user, privateKey, { remember = true, pins: saved = null } = {}) {
             currentUser = user;
             myPrivateKey = privateKey;
+            rememberDevice = remember;
+            pins = new Map(Object.entries(saved || {}).filter(([, v]) => Array.isArray(v) && v.length));
             $('avatar').innerText = user.username.charAt(0).toUpperCase();
             $('user-name').innerText = user.username;
-            try { localStorage.setItem(RESUME_HINT, '1'); } catch (e) {}
+            if (remember) { try { localStorage.setItem(RESUME_HINT, '1'); } catch (e) {} }
             $('gate').style.display = 'none';
             $('app-shell').style.display = 'flex';
             document.documentElement.classList.remove('booting');
@@ -2492,7 +2956,7 @@
                 const { user } = await api('me');
                 const rec = await idbGet(user.id);
                 if (rec && rec.publicKey === user.public_key) {
-                    await enterApp(user, rec.privateKey);
+                    await enterApp(user, rec.privateKey, { remember: true, pins: rec.pins });
                     return;
                 }
                 await api('logout', {}); // session exists but no local key: force a fresh login
